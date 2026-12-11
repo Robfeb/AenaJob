@@ -1,0 +1,148 @@
+import type { FloorTileKind, TerminalLevelDef } from './types.ts';
+
+// TERM-02: Duty-Free Dogleg / L-Bend Concourse (15 cols x 12 rows)
+// Diagonal S-bend airport shape: open tarmac notches at top-left & bottom-right
+const FLOOR_LAYOUT: FloorTileKind[][] = [
+  [-1, -1, -1, -1, -1, 5, 5, 1, 5, 5, 1, 0, 4, 4, 4],
+  [-1, -1, -1, -1, -1, 5, 3, 1, 3, 5, 1, 0, 4, 4, 4],
+  [-1, -1, -1, -1, 5, 5, 3, 1, 3, 5, 1, 0, 0, 0, -1],
+  [-1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, -1],
+  [5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 1, -1, -1],
+  [5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 5, 3, 1, -1, -1],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1],
+  [0, 5, 3, 3, 5, 0, 3, 3, 5, 2, 2, -1, -1, -1, -1],
+  [0, 5, 3, 3, 5, 0, 3, 3, 5, 2, 2, -1, -1, -1, -1],
+  [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1],
+  [2, 2, 5, 0, 5, 0, 5, 0, 5, -1, -1, -1, -1, -1, -1],
+  [0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+];
+
+export const TERM_02: TerminalLevelDef = {
+  id: 'TERM-02',
+  cols: 15,
+  rows: 12,
+  shiftDurationSec: 60,
+  winMode: 'reach_exit',
+  playerStart: { col: 1, row: 10 },
+  exitTile: { col: 14, row: 0 },
+  floorGrid: FLOOR_LAYOUT,
+  props: [
+    // Perfume & Duty-Free Tall Display Shelves (block LoS completely!)
+    { col: 6, row: 1, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 8, row: 1, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 8, row: 2, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 11, row: 1, kind: 'pillar', solid: true, blocksVision: true },
+    { col: 12, row: 2, kind: 'fids', solid: true, blocksVision: true },
+
+    // Mid-bend shelves creating tight stealth lanes
+    { col: 1, row: 4, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 1, row: 5, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 3, row: 4, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 5, row: 5, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 7, row: 4, kind: 'pillar', solid: true, blocksVision: true },
+    { col: 9, row: 4, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 9, row: 5, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 11, row: 5, kind: 'kiosk', solid: true, blocksVision: true },
+
+    // Lower fragrance & liquor islands + hidden coffee corner
+    { col: 2, row: 7, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 3, row: 8, kind: 'cart', solid: true, blocksVision: true },
+    { col: 6, row: 7, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 6, row: 8, kind: 'kiosk', solid: true, blocksVision: true },
+    { col: 10, row: 7, kind: 'coffee', solid: true, blocksVision: true, checkpoint: 'coffee' },
+    { col: 0, row: 9, kind: 'plant', solid: true, blocksVision: false },
+    { col: 4, row: 10, kind: 'stanchion', solid: true, blocksVision: false },
+  ],
+  npcs: [
+    {
+      id: 'df-tourist-1',
+      archetype: 'tourist_family',
+      waypoints: [
+        { col: 0, row: 8 },
+        { col: 0, row: 6 },
+        { col: 8, row: 6 },
+        { col: 8, row: 9 },
+      ],
+      initialDir: 6,
+      speedTilesPerSec: 1.85,
+      visionRangeTiles: 4.7,
+      visionHalfAngleDeg: 42,
+      pauseAtWaypointSec: 0.55,
+    },
+    {
+      id: 'df-tourist-2',
+      archetype: 'tourist',
+      waypoints: [
+        { col: 4, row: 6 },
+        { col: 4, row: 3 },
+        { col: 8, row: 3 },
+        { col: 8, row: 6 },
+      ],
+      initialDir: 4,
+      speedTilesPerSec: 1.8,
+      visionRangeTiles: 4.6,
+      visionHalfAngleDeg: 44,
+      pauseAtWaypointSec: 0.55,
+    },
+    {
+      id: 'df-tourist-3',
+      archetype: 'tourist_family',
+      waypoints: [
+        { col: 5, row: 0 },
+        { col: 9, row: 0 },
+        { col: 9, row: 3 },
+        { col: 5, row: 3 },
+      ],
+      initialDir: 7,
+      speedTilesPerSec: 1.85,
+      visionRangeTiles: 4.6,
+      visionHalfAngleDeg: 42,
+      pauseAtWaypointSec: 0.5,
+    },
+    {
+      id: 'df-tourist-4',
+      archetype: 'tourist',
+      waypoints: [
+        { col: 10, row: 1 },
+        { col: 13, row: 1 },
+        { col: 13, row: 3 },
+        { col: 10, row: 3 },
+      ],
+      initialDir: 0,
+      speedTilesPerSec: 1.75,
+      visionRangeTiles: 4.5,
+      visionHalfAngleDeg: 44,
+      pauseAtWaypointSec: 0.6,
+    },
+    {
+      id: 'df-tourist-5',
+      archetype: 'tourist',
+      waypoints: [
+        { col: 2, row: 10 },
+        { col: 8, row: 10 },
+        { col: 8, row: 9 },
+        { col: 2, row: 9 },
+      ],
+      initialDir: 6,
+      speedTilesPerSec: 1.75,
+      visionRangeTiles: 4.4,
+      visionHalfAngleDeg: 42,
+      pauseAtWaypointSec: 0.6,
+    },
+    {
+      id: 'df-supervisor-1',
+      archetype: 'supervisor',
+      waypoints: [
+        { col: 3, row: 3 },
+        { col: 12, row: 3 },
+        { col: 12, row: 6 },
+        { col: 2, row: 6 },
+      ],
+      initialDir: 7,
+      speedTilesPerSec: 2.7,
+      visionRangeTiles: 5.3,
+      visionHalfAngleDeg: 38,
+      pauseAtWaypointSec: 0.3,
+    },
+  ],
+};
