@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeBgmTier } from '../src/audio/synth8bit.ts';
+import { BGM_TRACKS, computeBgmTier, getTrackForLevel } from '../src/audio/synth8bit.ts';
 import { findIsoPath } from '../src/core/pathfinding.ts';
 import { getLevelById, getNextLevelId, LEVELS } from '../src/levels/index.ts';
 
@@ -76,7 +76,22 @@ describe('all terminal levels (TERM-01 to TERM-04)', () => {
   }
 });
 
-describe('8-bit BGM urgency tempo tiers', () => {
+describe('8-bit Mike Oldfield BGM tracks & urgency tempo tiers', () => {
+  it('assigns distinct Mike Oldfield classics to menu and each terminal stage', () => {
+    expect(BGM_TRACKS.menu.title).toContain('Tubular Bells');
+    expect(getTrackForLevel('TERM-01').title).toContain('Moonlight Shadow');
+    expect(getTrackForLevel('TERM-02').title).toContain('To France');
+    expect(getTrackForLevel('TERM-03').title).toContain('Ommadawn');
+    expect(getTrackForLevel('TERM-04').title).toContain('Shadow on the Wall');
+
+    for (const track of Object.values(BGM_TRACKS)) {
+      expect(track.lead.length).toBeGreaterThan(16);
+      expect(track.bass.length).toBeGreaterThan(16);
+      expect(track.lead.some((n) => n !== null)).toBe(true);
+      expect(track.bass.some((n) => n !== null)).toBe(true);
+    }
+  });
+
   it('escalates from calm -> tense -> hurry -> panic as time runs out', () => {
     expect(computeBgmTier(45, false)).toBe('calm');
     expect(computeBgmTier(45, true)).toBe('tense');

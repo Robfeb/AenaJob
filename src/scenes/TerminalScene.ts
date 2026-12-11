@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { computeBgmTier, synth8Bit } from '../audio/synth8bit.ts';
+import { computeBgmTier, getTrackForLevel, synth8Bit } from '../audio/synth8bit.ts';
 import {
   cartToIso,
   computeIsoDepth,
@@ -161,8 +161,14 @@ export class TerminalScene extends Phaser.Scene {
       this.cameras.main.centerOn(width / 2, height / 2);
     }
 
+    const track = getTrackForLevel(this.level.id);
     synth8Bit.setUrgencyTier('calm');
-    synth8Bit.startBgm();
+    synth8Bit.startBgm(track.id);
+    this.time.delayedCall(200, () => {
+      if (!this.gameEnded) {
+        this.events.emit('hud:toast', `♪ ${track.title}`, '#7ae7ff');
+      }
+    });
 
     this.scene.launch('HudScene');
     this.time.delayedCall(50, () => this.emitHudSnapshot());

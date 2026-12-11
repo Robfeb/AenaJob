@@ -45,11 +45,11 @@ export class TitleScene extends Phaser.Scene {
     this.levelCards = [];
 
     synth8Bit.setUrgencyTier('calm');
-    synth8Bit.startBgm();
+    synth8Bit.startBgm('menu');
 
     const unlockMenuAudio = () => {
       synth8Bit.unlock();
-      synth8Bit.startBgm();
+      synth8Bit.startBgm('menu');
       this.refreshAudioHint();
     };
     this.input.once('pointerdown', unlockMenuAudio);
@@ -108,7 +108,7 @@ export class TitleScene extends Phaser.Scene {
     muteBtn.on('pointerdown', () => {
       synth8Bit.unlock();
       synth8Bit.toggleMute();
-      if (!synth8Bit.isMuted()) synth8Bit.startBgm();
+      if (!synth8Bit.isMuted()) synth8Bit.startBgm('menu');
       synth8Bit.playUiClick();
       this.refreshTexts();
     });
@@ -363,7 +363,13 @@ export class TitleScene extends Phaser.Scene {
   private refreshAudioHint(): void {
     const t = i18n.t();
     const showHint = !synth8Bit.isMuted() && !synth8Bit.isAudioUnlocked();
-    this.musicHintText.setText(showHint ? t.musicClickHint : '');
+    if (showHint) {
+      this.musicHintText.setText(t.musicClickHint).setColor('#f5b82e');
+    } else if (!synth8Bit.isMuted()) {
+      this.musicHintText.setText(`♪ ${synth8Bit.getCurrentTrack().title}`).setColor('#7ad46e');
+    } else {
+      this.musicHintText.setText('');
+    }
   }
 
   private refreshTexts(): void {
@@ -406,7 +412,6 @@ export class TitleScene extends Phaser.Scene {
   private startGame(): void {
     synth8Bit.unlock();
     synth8Bit.playPaChime();
-    synth8Bit.startBgm();
     this.scene.start('TerminalScene', { levelId: this.selectedLevelId });
   }
 }

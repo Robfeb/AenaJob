@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { synth8Bit } from '../audio/synth8bit.ts';
+import { getTrackForLevel, synth8Bit } from '../audio/synth8bit.ts';
 import type { DialogueChoice, EncounterOutcome, TouristPrompt } from '../dialogue/encounters.ts';
 import { i18n } from '../i18n/translations.ts';
 import { getNextLevelId } from '../levels/index.ts';
@@ -222,7 +222,7 @@ export class HudScene extends Phaser.Scene {
       this.addHudButton(352, 26, 66, 36, 0x1e78be, (txt) => (this.muteBtnText = txt), () => {
         synth8Bit.unlock();
         synth8Bit.toggleMute();
-        if (!synth8Bit.isMuted()) synth8Bit.startBgm();
+        if (!synth8Bit.isMuted()) synth8Bit.startBgm(getTrackForLevel(this.lastHud.levelId).id);
         synth8Bit.playUiClick();
         this.refreshStaticTexts();
       });
@@ -359,7 +359,7 @@ export class HudScene extends Phaser.Scene {
     this.addHudButton(muteX, 31, 78, 36, 0x1e78be, (txt) => (this.muteBtnText = txt), () => {
       synth8Bit.unlock();
       synth8Bit.toggleMute();
-      if (!synth8Bit.isMuted()) synth8Bit.startBgm();
+      if (!synth8Bit.isMuted()) synth8Bit.startBgm(getTrackForLevel(this.lastHud.levelId).id);
       synth8Bit.playUiClick();
       this.refreshStaticTexts();
     });

@@ -1,50 +1,196 @@
 type OscillatorType8Bit = 'square' | 'triangle' | 'sawtooth' | 'sine';
 
 export type BgmUrgencyTier = 'calm' | 'tense' | 'hurry' | 'panic';
+export type BgmTrackId = 'menu' | 'TERM-01' | 'TERM-02' | 'TERM-03' | 'TERM-04';
+
+interface TrackDef {
+  id: BgmTrackId;
+  title: string;
+  baseStepMs: number;
+  leadWave: OscillatorType8Bit;
+  bassWave: OscillatorType8Bit;
+  lead: Array<string | null>;
+  bass: Array<string | null>;
+  bellChimeEverySteps?: number;
+}
 
 const NOTE_FREQ: Record<string, number> = {
+  E2: 82.41,
+  F2: 87.31,
+  G2: 98.0,
+  A2: 110.0,
+  B2: 123.47,
   C3: 130.81,
   D3: 146.83,
   E3: 164.81,
   F3: 174.61,
+  'F#3': 185.0,
   G3: 196.0,
   A3: 220.0,
+  Bb3: 233.08,
   B3: 246.94,
   C4: 261.63,
+  'C#4': 277.18,
   D4: 293.66,
   E4: 329.63,
   F4: 349.23,
+  'F#4': 369.99,
   G4: 392.0,
+  'G#4': 415.3,
   A4: 440.0,
   Bb4: 466.16,
   B4: 493.88,
   C5: 523.25,
+  'C#5': 554.37,
   D5: 587.33,
   E5: 659.25,
   F5: 698.46,
+  'F#5': 739.99,
   G5: 783.99,
+  'G#5': 830.61,
   A5: 880.0,
+  B5: 987.77,
+  C6: 1046.5,
+  D6: 1174.66,
+  E6: 1318.51,
 };
 
-const LOUNGE_LEAD: Array<string | null> = [
-  'E5', null, 'G5', 'E5', 'D5', null, 'C5', null,
-  'A4', 'C5', 'D5', null, 'E5', null, null, null,
-  'F5', null, 'E5', 'D5', 'C5', null, 'A4', null,
-  'G4', 'A4', 'B4', 'D5', 'C5', null, null, null,
+// 1. Main Menu — Tubular Bells (Part 1 Opening Ostinato, 15 + 15 + 15 + 17 step cycle)
+const TUBULAR_BELLS_LEAD: Array<string | null> = [
+  'E5', 'A5', 'E5', 'B5', 'E5', 'G5', 'A5', 'E5', 'C6', 'E5', 'D6', 'E5', 'B5', 'C6', 'E5',
+  'E5', 'A5', 'E5', 'B5', 'E5', 'G5', 'A5', 'E5', 'C6', 'E5', 'D6', 'E5', 'B5', 'C6', 'E5',
+  'E5', 'A5', 'E5', 'B5', 'E5', 'G5', 'A5', 'E5', 'C6', 'E5', 'D6', 'E5', 'B5', 'C6', 'E5',
+  'E5', 'B5', 'E5', 'G5', 'A5', 'E5', 'C6', 'E5', 'D6', 'E5', 'B5', 'C6', 'E5', 'B5', 'G5', 'E5',
 ];
 
-const LOUNGE_BASS: Array<string | null> = [
-  'C3', null, 'G3', null, 'C3', null, 'G3', null,
-  'F3', null, 'C3', null, 'F3', null, 'G3', null,
-  'D3', null, 'A3', null, 'G3', null, 'D3', null,
-  'C3', null, 'G3', null, 'C3', 'E3', 'G3', null,
+const TUBULAR_BELLS_BASS: Array<string | null> = [
+  'A2', null, null, null, null, null, null, null, 'A2', null, null, null, null, null, null,
+  'G2', null, null, null, null, null, null, null, 'G2', null, null, null, null, null, null,
+  'F2', null, null, null, null, null, null, null, 'F2', null, null, null, null, null, null,
+  'E2', null, null, null, null, null, null, null, 'G2', null, null, null, 'E2', null, null, null,
 ];
 
-const TIER_CONFIG: Record<BgmUrgencyTier, { stepMs: number; pitchMult: number }> = {
-  calm: { stepMs: 185, pitchMult: 1.0 },
-  tense: { stepMs: 140, pitchMult: 1.05946 },   // +1 semitone when spotted/near danger
-  hurry: { stepMs: 118, pitchMult: 1.05946 },   // <= 15s left: brisk hurry-up tempo
-  panic: { stepMs: 92, pitchMult: 1.12246 },    // <= 7s left: +2 semitones arcade sprint
+// 2. TERM-01 — Moonlight Shadow (Upbeat 8-bit chiptune arrangement)
+const MOONLIGHT_LEAD: Array<string | null> = [
+  'E5', null, 'C5', 'D5', 'E5', null, 'E5', null, 'D5', 'C5', 'B4', null, 'A4', null, null, null,
+  'A4', 'B4', 'C5', null, 'D5', null, 'E5', null, 'G5', null, 'E5', 'D5', 'C5', null, null, null,
+  'E5', null, 'C5', 'D5', 'E5', null, 'G5', null, 'F5', 'E5', 'D5', null, 'C5', null, 'B4', null,
+  'A4', 'C5', 'E5', null, 'D5', null, 'B4', null, 'A4', null, null, null, null, null, null, null,
+];
+
+const MOONLIGHT_BASS: Array<string | null> = [
+  'A2', null, 'A3', null, 'A2', null, 'A3', null, 'G2', null, 'G3', null, 'G2', null, 'G3', null,
+  'F2', null, 'F3', null, 'F2', null, 'F3', null, 'C3', null, 'G3', null, 'C3', null, 'G2', null,
+  'A2', null, 'A3', null, 'E3', null, 'E2', null, 'D3', null, 'A3', null, 'G2', null, 'G3', null,
+  'F2', null, 'C3', null, 'G2', null, 'E2', null, 'A2', null, 'E3', null, 'A2', null, null, null,
+];
+
+// 3. TERM-02 — To France (Brisk 8-bit Celtic pulse in E minor)
+const TO_FRANCE_LEAD: Array<string | null> = [
+  'B4', null, 'E5', null, 'G5', null, 'F#5', null, 'E5', null, 'D5', null, 'B4', null, null, null,
+  'E5', null, 'F#5', null, 'G5', null, 'A5', null, 'G5', null, 'F#5', null, 'E5', null, 'D5', null,
+  'B4', null, 'E5', null, 'G5', null, 'B5', null, 'A5', null, 'G5', null, 'F#5', null, 'D5', null,
+  'E5', null, 'D5', null, 'B4', null, 'A4', null, 'B4', null, 'E5', null, null, null, null, null,
+];
+
+const TO_FRANCE_BASS: Array<string | null> = [
+  'E2', null, 'B2', null, 'E3', null, 'B2', null, 'G2', null, 'D3', null, 'G2', null, 'B2', null,
+  'C3', null, 'G3', null, 'C3', null, 'G3', null, 'D3', null, 'A3', null, 'D3', null, 'A2', null,
+  'E2', null, 'B2', null, 'E3', null, 'B2', null, 'D3', null, 'A3', null, 'B2', null, 'F#3', null,
+  'C3', null, 'D3', null, 'E3', null, 'B2', null, 'E2', null, 'B2', null, 'E2', null, null, null,
+];
+
+// 4. TERM-03 — Ommadawn (Hypnotic driving D-Dorian ostinato)
+const OMMADAWN_LEAD: Array<string | null> = [
+  'D5', null, 'E5', 'F5', 'E5', null, 'D5', null, 'C5', null, 'D5', null, 'A4', null, null, null,
+  'A4', 'C5', 'D5', null, 'E5', 'F5', 'G5', null, 'E5', null, 'D5', 'C5', 'D5', null, null, null,
+  'F5', null, 'G5', 'A5', 'G5', null, 'F5', null, 'E5', null, 'D5', null, 'C5', null, 'A4', null,
+  'D5', 'F5', 'E5', null, 'C5', null, 'A4', null, 'D5', null, null, null, null, null, null, null,
+];
+
+const OMMADAWN_BASS: Array<string | null> = [
+  'D3', null, 'A3', null, 'D3', null, 'A3', null, 'C3', null, 'G3', null, 'D3', null, 'A3', null,
+  'D3', null, 'A3', null, 'C3', null, 'G3', null, 'Bb3', null, 'F3', null, 'D3', null, 'A3', null,
+  'F3', null, 'C3', null, 'G3', null, 'D3', null, 'C3', null, 'G3', null, 'A2', null, 'E3', null,
+  'Bb2' in NOTE_FREQ ? 'Bb3' : 'A2', null, 'C3', null, 'A2', null, 'E3', null, 'D3', null, 'A3', null, 'D3', null, null, null,
+];
+
+// 5. TERM-04 — Shadow on the Wall (Tense dark A-minor stealth rock riff)
+const SHADOW_WALL_LEAD: Array<string | null> = [
+  'A4', 'A4', null, 'C5', 'B4', null, 'A4', null, 'G4', null, 'E4', null, 'A4', null, null, null,
+  'A4', 'A4', null, 'D5', 'C5', null, 'B4', null, 'A4', null, 'G4', null, 'E4', null, null, null,
+  'F5', null, 'E5', null, 'D5', null, 'C5', null, 'D5', null, 'C5', null, 'B4', null, 'G4', null,
+  'A4', null, 'C5', 'B4', 'A4', null, 'E4', null, 'A4', null, null, null, null, null, null, null,
+];
+
+const SHADOW_WALL_BASS: Array<string | null> = [
+  'A2', 'A2', 'E3', null, 'A2', 'A2', 'G2', null, 'E2', null, 'G2', null, 'A2', null, 'E2', null,
+  'A2', 'A2', 'E3', null, 'D3', null, 'G2', null, 'F2', null, 'G2', null, 'E2', null, 'G2', null,
+  'F2', null, 'F3', null, 'D3', null, 'A3', null, 'G2', null, 'D3', null, 'E2', null, 'B2', null,
+  'A2', null, 'E3', null, 'G2', null, 'E2', null, 'A2', null, 'E2', null, 'A2', null, null, null,
+];
+
+export const BGM_TRACKS: Record<BgmTrackId, TrackDef> = {
+  menu: {
+    id: 'menu',
+    title: 'Tubular Bells (8-Bit)',
+    baseStepMs: 170,
+    leadWave: 'triangle',
+    bassWave: 'sine',
+    lead: TUBULAR_BELLS_LEAD,
+    bass: TUBULAR_BELLS_BASS,
+    bellChimeEverySteps: 30,
+  },
+  'TERM-01': {
+    id: 'TERM-01',
+    title: 'Moonlight Shadow (8-Bit)',
+    baseStepMs: 165,
+    leadWave: 'square',
+    bassWave: 'triangle',
+    lead: MOONLIGHT_LEAD,
+    bass: MOONLIGHT_BASS,
+  },
+  'TERM-02': {
+    id: 'TERM-02',
+    title: 'To France (8-Bit)',
+    baseStepMs: 155,
+    leadWave: 'square',
+    bassWave: 'triangle',
+    lead: TO_FRANCE_LEAD,
+    bass: TO_FRANCE_BASS,
+  },
+  'TERM-03': {
+    id: 'TERM-03',
+    title: 'Ommadawn (8-Bit)',
+    baseStepMs: 148,
+    leadWave: 'square',
+    bassWave: 'triangle',
+    lead: OMMADAWN_LEAD,
+    bass: OMMADAWN_BASS,
+  },
+  'TERM-04': {
+    id: 'TERM-04',
+    title: 'Shadow on the Wall (8-Bit)',
+    baseStepMs: 145,
+    leadWave: 'sawtooth',
+    bassWave: 'triangle',
+    lead: SHADOW_WALL_LEAD,
+    bass: SHADOW_WALL_BASS,
+  },
+};
+
+export function getTrackForLevel(levelId: string): TrackDef {
+  if (levelId === 'TERM-01' || levelId === 'TERM-02' || levelId === 'TERM-03' || levelId === 'TERM-04') {
+    return BGM_TRACKS[levelId];
+  }
+  return BGM_TRACKS['TERM-01'];
+}
+
+const TIER_MULTIPLIER: Record<BgmUrgencyTier, { speedFactor: number; pitchMult: number }> = {
+  calm: { speedFactor: 1.0, pitchMult: 1.0 },
+  tense: { speedFactor: 0.78, pitchMult: 1.05946 },  // +1 semitone when spotted/danger
+  hurry: { speedFactor: 0.66, pitchMult: 1.05946 },  // <= 15s left
+  panic: { speedFactor: 0.52, pitchMult: 1.12246 },  // <= 7s left (+2 semitones sprint)
 };
 
 /**
@@ -78,6 +224,7 @@ export class Synth8Bit {
   private bgmTimer: number | null = null;
   private stepIndex = 0;
   private urgencyTier: BgmUrgencyTier = 'calm';
+  private currentTrackId: BgmTrackId = 'menu';
   private bgmRunning = false;
 
   public unlock(): boolean {
@@ -121,6 +268,19 @@ export class Synth8Bit {
     return this.muted;
   }
 
+  public getCurrentTrack(): TrackDef {
+    return BGM_TRACKS[this.currentTrackId];
+  }
+
+  public setTrack(trackId: BgmTrackId): void {
+    if (this.currentTrackId === trackId) return;
+    this.currentTrackId = trackId;
+    this.stepIndex = 0;
+    if (this.bgmRunning) {
+      this.restartBgmLoop();
+    }
+  }
+
   public getUrgencyTier(): BgmUrgencyTier {
     return this.urgencyTier;
   }
@@ -137,8 +297,16 @@ export class Synth8Bit {
     this.setUrgencyTier(tense ? 'tense' : 'calm');
   }
 
-  public startBgm(): void {
+  public startBgm(trackId?: BgmTrackId): void {
     this.unlock();
+    if (trackId && trackId !== this.currentTrackId) {
+      this.currentTrackId = trackId;
+      this.stepIndex = 0;
+      if (this.bgmRunning) {
+        this.restartBgmLoop();
+        return;
+      }
+    }
     if (this.bgmRunning) return;
     this.bgmRunning = true;
     this.stepIndex = 0;
@@ -153,13 +321,19 @@ export class Synth8Bit {
     }
   }
 
+  private getEffectiveStepMs(): number {
+    const track = BGM_TRACKS[this.currentTrackId];
+    const mult = TIER_MULTIPLIER[this.urgencyTier].speedFactor;
+    return Math.max(76, Math.round(track.baseStepMs * mult));
+  }
+
   private restartBgmLoop(): void {
     if (typeof window === 'undefined') return;
     if (this.bgmTimer !== null) {
       window.clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
-    const { stepMs } = TIER_CONFIG[this.urgencyTier];
+    const stepMs = this.getEffectiveStepMs();
     this.bgmTimer = window.setInterval(() => {
       this.tickBgmStep();
     }, stepMs);
@@ -168,26 +342,41 @@ export class Synth8Bit {
   private tickBgmStep(): void {
     if (!this.ctx || !this.masterGain || this.muted || this.ctx.state !== 'running') return;
 
-    const i = this.stepIndex % LOUNGE_LEAD.length;
+    const track = BGM_TRACKS[this.currentTrackId];
+    const step = this.stepIndex;
     this.stepIndex += 1;
 
-    const { stepMs, pitchMult } = TIER_CONFIG[this.urgencyTier];
-    const leadNote = LOUNGE_LEAD[i];
-    const bassNote = LOUNGE_BASS[i];
-    const dur = Math.max(0.075, (stepMs / 1000) * 0.8);
+    const leadIdx = step % track.lead.length;
+    const bassIdx = step % track.bass.length;
+
+    const stepMs = this.getEffectiveStepMs();
+    const { pitchMult } = TIER_MULTIPLIER[this.urgencyTier];
+    const leadNote = track.lead[leadIdx];
+    const bassNote = track.bass[bassIdx];
+    const dur = Math.max(0.08, (stepMs / 1000) * 0.85);
 
     if (leadNote && NOTE_FREQ[leadNote]) {
-      this.playTone(NOTE_FREQ[leadNote] * pitchMult, dur, 'square', 0.08);
+      const leadGain = track.leadWave === 'sawtooth' ? 0.065 : track.leadWave === 'triangle' ? 0.14 : 0.08;
+      this.playTone(NOTE_FREQ[leadNote] * pitchMult, dur * (track.id === 'menu' ? 1.35 : 1), track.leadWave, leadGain);
     }
     if (bassNote && NOTE_FREQ[bassNote]) {
-      this.playTone(NOTE_FREQ[bassNote] * pitchMult, dur * 1.15, 'triangle', 0.16);
+      const bassDur = track.id === 'menu' ? dur * 4.5 : dur * 1.25;
+      this.playTone(NOTE_FREQ[bassNote] * pitchMult, bassDur, track.bassWave, 0.16);
     }
 
-    // Soft hi-hat groove on off-beats; double-time tick in hurry/panic
-    if (this.urgencyTier === 'panic' || i % 2 === 1) {
-      this.playNoise(0.035, 5000, 0.045);
-    } else if (i % 4 === 0) {
-      this.playNoise(0.05, 800, 0.05);
+    // Subtle tubular bell harmonic shimmer on the Main Menu theme
+    if (track.bellChimeEverySteps && step > 0 && step % track.bellChimeEverySteps === 0) {
+      this.playTone(880 * pitchMult, 0.65, 'sine', 0.1);
+      this.playTone(1318.51 * pitchMult, 0.55, 'triangle', 0.06);
+    }
+
+    // Percussion groove (kept gentle on menu Tubular Bells, energetic in stages)
+    if (track.id !== 'menu') {
+      if (this.urgencyTier === 'panic' || step % 2 === 1) {
+        this.playNoise(0.035, 5000, 0.042);
+      } else if (step % 4 === 0) {
+        this.playNoise(0.05, 800, 0.048);
+      }
     }
   }
 
