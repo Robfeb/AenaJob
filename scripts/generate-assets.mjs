@@ -153,6 +153,30 @@ class PixelCanvas {
     }
   }
 
+  blitScaled(src, sx, sy, sw, sh, dx, dy, scale) {
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const p = src.getPixel(sx + x, sy + y);
+        if (p[3] > 0) {
+          this.fillRect(dx + x * scale, dy + y * scale, scale, scale, p);
+        }
+      }
+    }
+  }
+
+  blitPngScaled(pngObj, sx, sy, sw, sh, dx, dy, scale) {
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const idx = ((sy + y) * pngObj.width + (sx + x)) * 4;
+        const a = pngObj.data[idx + 3];
+        if (a > 0) {
+          const p = [pngObj.data[idx], pngObj.data[idx + 1], pngObj.data[idx + 2], a];
+          this.fillRect(dx + x * scale, dy + y * scale, scale, scale, p);
+        }
+      }
+    }
+  }
+
   addOutline(rx, ry, rw, rh, outlineRgba) {
     const toOutline = [];
     for (let y = ry; y < ry + rh; y++) {
@@ -980,6 +1004,164 @@ function generateCleaningMachine() {
   canvas.save(path.join(OUT_DIR, 'sprites', 'cleaning-machine.png'));
 }
 
+const FONT_5X7 = {
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01110'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  I: ['01110', '00100', '00100', '00100', '00100', '00100', '01110'],
+  J: ['00111', '00010', '00010', '00010', '10010', '10010', '01100'],
+  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+  V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+  W: ['10001', '10001', '10001', '10101', '10101', '11011', '10001'],
+  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  '0': ['01110', '10011', '10101', '10101', '11001', '10001', '01110'],
+  '2': ['01110', '10001', '00001', '00110', '01000', '10000', '11111'],
+  '6': ['01110', '10000', '10000', '11110', '10001', '10001', '01110'],
+  '-': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'],
+  '.': ['00000', '00000', '00000', '00000', '00000', '01100', '01100'],
+  '!': ['00100', '00100', '00100', '00100', '00100', '00000', '00100'],
+  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+};
+
+function drawPixelText(canvas, text, x, y, scale, color, shadowColor = null) {
+  let cursorX = x;
+  for (const ch of text.toUpperCase()) {
+    const glyph = FONT_5X7[ch] ?? FONT_5X7[' '];
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 5; c++) {
+        if (glyph[r][c] === '1') {
+          if (shadowColor) {
+            canvas.fillRect(cursorX + c * scale + scale, y + r * scale + scale, scale, scale, shadowColor);
+          }
+          canvas.fillRect(cursorX + c * scale, y + r * scale, scale, scale, color);
+        }
+      }
+    }
+    cursorX += 6 * scale;
+  }
+}
+
+function loadPngSync(relPath) {
+  return PNG.sync.read(fs.readFileSync(path.join(OUT_DIR, relPath)));
+}
+
+// 6. SOCIAL UNFURLING BANNER (1200 x 630) + FAVICON (64 x 64)
+function generateOgAndFavicon() {
+  const og = new PixelCanvas(1200, 630);
+
+  // Dark airport night gradient backdrop
+  for (let y = 0; y < 630; y++) {
+    const t = y / 630;
+    const r = Math.round(11 + t * 10);
+    const g = Math.round(22 + t * 24);
+    const b = Math.round(35 + t * 34);
+    og.fillRect(0, y, 1200, 1, [r, g, b, 255]);
+  }
+
+  // Aena blue & green top/bottom framing stripes
+  og.fillRect(0, 0, 1200, 14, PAL.aenaBlue);
+  og.fillRect(0, 14, 1200, 6, PAL.aenaGreen);
+  og.fillRect(0, 610, 1200, 6, PAL.aenaGreen);
+  og.fillRect(0, 616, 1200, 14, PAL.aenaBlue);
+
+  // Load generated sheets to compose authentic diorama on the right side
+  const tiles = loadPngSync('tiles/airport-tiles.png');
+  const props = loadPngSync('props/airport-props.png');
+  const oscar = loadPngSync('sprites/oscar.png');
+  const tourist = loadPngSync('sprites/tourist.png');
+  const supervisor = loadPngSync('sprites/supervisor.png');
+  const machine = loadPngSync('sprites/cleaning-machine.png');
+  const icons = loadPngSync('ui/icons.png');
+
+  const scale = 3;
+  const originX = 830;
+  const originY = 230;
+  const layout = [
+    [2, 0, 1, 4],
+    [0, 0, 1, 0],
+    [1, 1, 1, 1],
+    [0, 3, 1, 5],
+  ];
+
+  // Floor diamond
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const frame = layout[r][c];
+      const sx = originX + (c - r) * 32 * scale;
+      const sy = originY + (c + r) * 16 * scale;
+      og.blitPngScaled(tiles, frame * 64, 0, 64, 40, sx - 32 * scale, sy - 16 * scale, scale);
+    }
+  }
+
+  // Props & characters in Y-sorted order
+  const placeProp = (c, r, frameIdx) => {
+    const sx = originX + (c - r) * 32 * scale;
+    const sy = originY + (c + r) * 16 * scale;
+    og.blitPngScaled(props, frameIdx * 64, 0, 64, 80, sx - 32 * scale, sy - 72 * scale, scale);
+  };
+  const placeChar = (pngObj, c, r, colIdx, dirIdx, w = 48, h = 64, colsCount = 8) => {
+    const sx = originX + (c - r) * 32 * scale;
+    const sy = originY + (c + r) * 16 * scale;
+    const fx = colIdx * w;
+    const fy = dirIdx * h;
+    og.blitPngScaled(pngObj, fx, fy, w, h, sx - (w / 2) * scale, sy - 58 * scale, scale);
+  };
+
+  placeProp(0, 0, 4); // Coffee machine
+  placeProp(3, 0, 0); // Check-in counter
+  placeChar(oscar, 1, 1, 7, 7, 48, 64, 8); // Heroic Gromenaguer Óscar!
+  placeChar(supervisor, 3, 1, 4, 1, 48, 64, 6);
+  placeChar(machine, 0, 3, 0, 6, 64, 64, 2); // Parked scrubber with wheels
+  placeChar(tourist, 2, 3, 4, 2, 48, 64, 6); // Alert tourist!
+
+  // Alert ! above tourist
+  const tIsoX = originX + (2 - 3) * 32 * scale;
+  const tIsoY = originY + (2 + 3) * 16 * scale;
+  og.blitPngScaled(icons, 0, 0, 32, 32, tIsoX - 32, tIsoY - 246, 2);
+
+  // Left-side Hero Typography & Badges
+  drawPixelText(og, 'AENAJOB', 74, 108, 12, PAL.white, PAL.aenaBlueDark);
+  drawPixelText(og, '2D ISOMETRIC AIRPORT', 78, 224, 4, PAL.aenaGreenLight, PAL.black);
+  drawPixelText(og, 'STEALTH SURVIVAL', 78, 264, 4, PAL.aenaGreenLight, PAL.black);
+
+  drawPixelText(og, '60S SHIFTS. DODGE', 78, 336, 3, PAL.cream, PAL.black);
+  drawPixelText(og, 'SUPERVISORS AND', 78, 368, 3, PAL.cream, PAL.black);
+  drawPixelText(og, 'LOST TOURISTS.', 78, 400, 3, PAL.cream, PAL.black);
+
+  // Tactile YES / NO / GROMENAGUER pills
+  const drawPill = (px, py, pw, fill, label, txtCol) => {
+    og.fillRect(px, py, pw, 54, PAL.white);
+    og.fillRect(px + 3, py + 3, pw - 6, 48, fill);
+    drawPixelText(og, label, px + 18, py + 17, 3, txtCol);
+  };
+  drawPill(78, 474, 96, PAL.oscarShirtLight, 'YES', PAL.black);
+  drawPill(188, 474, 82, PAL.red, 'NO', PAL.black);
+  drawPill(284, 474, 244, PAL.aenaGreen, 'GROMENAGUER', PAL.black);
+
+  og.save(path.join(OUT_DIR, 'og-image.png'));
+
+  // 64 x 64 Favicon (centered Óscar head + blue Aena backdrop)
+  const fav = new PixelCanvas(64, 64);
+  fav.fillRect(0, 0, 64, 64, PAL.aenaBlueDark);
+  fav.fillRect(0, 52, 64, 12, PAL.aenaGreen);
+  fav.blitPngScaled(oscar, 7 * 48 + 10, 6, 28, 28, 4, 4, 2);
+  fav.save(path.join(OUT_DIR, 'favicon.png'));
+}
+
 function main() {
   generateFloorTiles();
   generateWallTiles();
@@ -1054,6 +1236,7 @@ function main() {
 
   generateIcons();
   generateCleaningMachine();
+  generateOgAndFavicon();
   console.log('Generated all AenaJob isometric pixel-art assets in public/assets/');
 }
 
