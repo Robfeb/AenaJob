@@ -40,6 +40,7 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     const { width, height } = this.scale;
     const isPortrait = height > width;
+    const isCompactLand = !isPortrait && height < 580;
     this.cameras.main.setBackgroundColor('#0c1b2e');
     this.levelCards = [];
 
@@ -55,11 +56,12 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.once('keydown', unlockMenuAudio);
 
     // Decorative isometric floor diorama preview
-    this.drawMiniDiorama(width / 2, isPortrait ? 248 : 212);
+    const dioramaY = isPortrait ? 216 : isCompactLand ? 168 : 212;
+    this.drawMiniDiorama(width / 2, dioramaY, isPortrait || isCompactLand ? 0.88 : 1);
 
     // Top utility row
     this.musicHintText = this.add
-      .text(16, 26, '', {
+      .text(14, 26, '', {
         fontFamily: '"Courier New", monospace',
         fontSize: isPortrait ? '13px' : '12px',
         color: '#f5b82e',
@@ -67,16 +69,18 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5);
 
-    const langX = isPortrait ? width - 178 : width - 190;
-    const muteX = isPortrait ? width - 58 : width - 62;
-    const btnH = isPortrait ? 40 : 34;
+    const langW = isPortrait ? 112 : 160;
+    const muteW = isPortrait ? 78 : 84;
+    const muteX = width - muteW / 2 - 12;
+    const langX = muteX - muteW / 2 - langW / 2 - 10;
+    const btnH = isPortrait || isCompactLand ? 40 : 34;
 
     const langBtn = this.add
-      .rectangle(langX, 30, isPortrait ? 136 : 165, btnH, 0x16324f)
+      .rectangle(langX, 28, langW, btnH, 0x16324f)
       .setStrokeStyle(2, 0x54b948)
       .setInteractive({ useHandCursor: true });
     this.langBtnText = this.add
-      .text(langX, 30, '', {
+      .text(langX, 28, '', {
         fontFamily: '"Courier New", monospace',
         fontSize: '14px',
         color: '#f6f8fc',
@@ -90,11 +94,11 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const muteBtn = this.add
-      .rectangle(muteX, 30, 84, btnH, 0x16324f)
+      .rectangle(muteX, 28, muteW, btnH, 0x16324f)
       .setStrokeStyle(2, 0x1e78be)
       .setInteractive({ useHandCursor: true });
     this.muteBtnText = this.add
-      .text(muteX, 30, '', {
+      .text(muteX, 28, '', {
         fontFamily: '"Courier New", monospace',
         fontSize: '13px',
         color: '#f6f8fc',
@@ -110,10 +114,11 @@ export class TitleScene extends Phaser.Scene {
     });
 
     // Title Banner
+    const titleY = isPortrait ? 80 : isCompactLand ? 48 : 62;
     this.add
-      .text(width / 2, isPortrait ? 86 : 62, 'AENAJOB', {
+      .text(width / 2, titleY, 'AENAJOB', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '56px' : '54px',
+        fontSize: isPortrait ? '50px' : isCompactLand ? '44px' : '54px',
         color: '#f6f8fc',
         fontStyle: 'bold',
         stroke: '#005596',
@@ -122,75 +127,76 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.taglineText = this.add
-      .text(width / 2, isPortrait ? 132 : 108, '', {
+      .text(width / 2, titleY + (isCompactLand ? 34 : 44), '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '17px' : '16px',
+        fontSize: isPortrait ? '16px' : '15px',
         color: '#7ad46e',
         fontStyle: 'bold',
         align: 'center',
-        wordWrap: { width: width - 40 },
+        wordWrap: { width: width - 28 },
       })
       .setOrigin(0.5);
 
     this.subtitleText = this.add
-      .text(width / 2, isPortrait ? 168 : 133, '', {
+      .text(width / 2, titleY + (isCompactLand ? 56 : 74), '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '15px' : '14px',
+        fontSize: isPortrait ? '14px' : '14px',
         color: '#d1dbe6',
         align: 'center',
-        wordWrap: { width: width - 48 },
+        wordWrap: { width: width - 32 },
       })
       .setOrigin(0.5);
 
     // Terminal Level Selector
-    const selectY = isPortrait ? 390 : 308;
+    const selectY = isPortrait ? 334 : isCompactLand ? 248 : 308;
     this.selectLabelText = this.add
       .text(width / 2, selectY, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '15px' : '13px',
+        fontSize: isPortrait ? '15px' : '14px',
         color: '#7ae7ff',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     if (isPortrait) {
-      // 2x2 grid of large tap-friendly cards
-      const cardW = 264;
-      const cardH = 70;
-      const gapX = 18;
-      const gapY = 14;
+      const cardW = 204;
+      const cardH = 72;
+      const gapX = 14;
+      const gapY = 12;
       LEVELS.forEach((lvl, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const cx = width / 2 + (col === 0 ? -(cardW / 2 + gapX / 2) : cardW / 2 + gapX / 2);
-        const cy = 446 + row * (cardH + gapY);
+        const cy = 392 + row * (cardH + gapY);
         this.createLevelCard(lvl.id, cx, cy, cardW, cardH, true);
       });
     } else {
-      const cardWidth = 196;
-      const gap = 16;
+      const cardWidth = Math.min(196, Math.floor((width - 88) / 4));
+      const gap = 14;
       const totalW = LEVELS.length * cardWidth + (LEVELS.length - 1) * gap;
       const startX = width / 2 - totalW / 2 + cardWidth / 2;
+      const rowY = isCompactLand ? 286 : 350;
       LEVELS.forEach((lvl, idx) => {
         const cx = startX + idx * (cardWidth + gap);
-        this.createLevelCard(lvl.id, cx, 350, cardWidth, 54, false);
+        this.createLevelCard(lvl.id, cx, rowY, cardWidth, isCompactLand ? 52 : 54, isCompactLand);
       });
     }
 
+    const descY = isPortrait ? 534 : isCompactLand ? 330 : 396;
     this.selectedDescText = this.add
-      .text(width / 2, isPortrait ? 584 : 396, '', {
+      .text(width / 2, descY, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '15px' : '13px',
+        fontSize: isPortrait ? '14px' : '13px',
         color: '#e8edf2',
         align: 'center',
-        wordWrap: { width: width - 48 },
+        wordWrap: { width: width - 32 },
       })
       .setOrigin(0.5);
 
     // Start Shift CTA Button
-    const startY = isPortrait ? 656 : 444;
-    const startW = isPortrait ? 460 : 340;
-    const startH = isPortrait ? 64 : 48;
+    const startY = isPortrait ? 596 : isCompactLand ? 376 : 444;
+    const startW = isPortrait ? 404 : 340;
+    const startH = isPortrait ? 60 : isCompactLand ? 46 : 48;
     const startBg = this.add
       .rectangle(width / 2, startY, startW, startH, 0x54b948)
       .setStrokeStyle(3, 0xf6f8fc)
@@ -198,7 +204,7 @@ export class TitleScene extends Phaser.Scene {
     this.startLabel = this.add
       .text(width / 2, startY, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '22px' : '19px',
+        fontSize: isPortrait ? '21px' : '19px',
         color: '#0b1623',
         fontStyle: 'bold',
       })
@@ -211,49 +217,50 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.startGame());
 
     // Controls & Goal card
-    const cardBoxY = isPortrait ? 820 : 550;
-    const cardBoxW = isPortrait ? 556 : 860;
-    const cardBoxH = isPortrait ? 210 : 118;
+    const cardBoxW = isPortrait ? width - 28 : Math.min(860, width - 40);
+    const cardBoxH = isPortrait ? 168 : isCompactLand ? 104 : 118;
+    const cardBoxY = isPortrait ? Math.min(height - cardBoxH / 2 - 14, 728) : isCompactLand ? 460 : 550;
+
     this.add
       .rectangle(width / 2, cardBoxY, cardBoxW, cardBoxH, 0x10233a, 0.92)
       .setStrokeStyle(2, 0x1e78be);
 
     this.controlsHeader = this.add
-      .text(width / 2, isPortrait ? 736 : 508, '', {
+      .text(width / 2, cardBoxY - cardBoxH / 2 + 18, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '16px' : '14px',
+        fontSize: isPortrait ? '15px' : '14px',
         color: '#f5b82e',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     this.controlsDesktopText = this.add
-      .text(width / 2, isPortrait ? 780 : 533, '', {
+      .text(width / 2, cardBoxY - cardBoxH / 2 + (isPortrait ? 52 : 42), '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '14px' : '13px',
+        fontSize: isPortrait ? '13px' : '13px',
         color: '#e8edf2',
         align: 'center',
-        wordWrap: { width: cardBoxW - 36 },
+        wordWrap: { width: cardBoxW - 24 },
       })
       .setOrigin(0.5);
 
     this.controlsTouchText = this.add
-      .text(width / 2, isPortrait ? 832 : 556, '', {
+      .text(width / 2, cardBoxY - cardBoxH / 2 + (isPortrait ? 94 : 67), '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '14px' : '13px',
+        fontSize: isPortrait ? '13px' : '13px',
         color: '#cbd7e4',
         align: 'center',
-        wordWrap: { width: cardBoxW - 36 },
+        wordWrap: { width: cardBoxW - 24 },
       })
       .setOrigin(0.5);
 
     this.goalText = this.add
-      .text(width / 2, isPortrait ? 884 : 585, '', {
+      .text(width / 2, cardBoxY + cardBoxH / 2 - 22, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: isPortrait ? '14px' : '13px',
+        fontSize: isPortrait ? '13px' : '13px',
         color: '#7ad46e',
         align: 'center',
-        wordWrap: { width: cardBoxW - 36 },
+        wordWrap: { width: cardBoxW - 24 },
       })
       .setOrigin(0.5);
 
@@ -266,7 +273,7 @@ export class TitleScene extends Phaser.Scene {
     cy: number,
     w: number,
     h: number,
-    portrait: boolean
+    largeText: boolean
   ): void {
     const bg = this.add
       .rectangle(cx, cy, w, h, 0x132740, 0.94)
@@ -274,18 +281,18 @@ export class TitleScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     const codeText = this.add
-      .text(cx, cy - (portrait ? 13 : 10), levelId, {
+      .text(cx, cy - (largeText ? 13 : 10), levelId, {
         fontFamily: '"Courier New", monospace',
-        fontSize: portrait ? '18px' : '15px',
+        fontSize: largeText ? '18px' : '15px',
         color: '#f6f8fc',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     const statusText = this.add
-      .text(cx, cy + (portrait ? 13 : 12), '', {
+      .text(cx, cy + (largeText ? 13 : 12), '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: portrait ? '13px' : '11px',
+        fontSize: largeText ? '13px' : '11px',
         color: '#cbd7e4',
       })
       .setOrigin(0.5);
@@ -299,32 +306,42 @@ export class TitleScene extends Phaser.Scene {
     this.levelCards.push({ levelId, bg, codeText, statusText });
   }
 
-  private drawMiniDiorama(originX: number, originY: number): void {
+  private drawMiniDiorama(originX: number, originY: number, scale = 1): void {
     const tiles = [0, 1, 2, 0];
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 4; c++) {
-        const p = cartToIso(c, r, originX, originY);
+        const p = cartToIso(c, r, originX, originY, 64 * scale, 32 * scale);
         const frame = r === 1 || c === 2 ? 1 : tiles[(c + r) % tiles.length];
-        this.add.image(p.x, p.y, 'airport-tiles', frame).setDepth(p.y * 0.01);
+        this.add.image(p.x, p.y, 'airport-tiles', frame).setScale(scale).setDepth(p.y * 0.01);
       }
     }
 
-    const coffeePos = cartToIso(0, 0, originX, originY);
-    this.add.image(coffeePos.x, coffeePos.y, 'airport-props', 4).setOrigin(0.5, 72 / 80).setDepth(coffeePos.y);
+    const coffeePos = cartToIso(0, 0, originX, originY, 64 * scale, 32 * scale);
+    this.add
+      .image(coffeePos.x, coffeePos.y, 'airport-props', 4)
+      .setOrigin(0.5, 72 / 80)
+      .setScale(scale)
+      .setDepth(coffeePos.y);
 
-    const deskPos = cartToIso(3, 0, originX, originY);
-    this.add.image(deskPos.x, deskPos.y, 'airport-props', 0).setOrigin(0.5, 72 / 80).setDepth(deskPos.y);
+    const deskPos = cartToIso(3, 0, originX, originY, 64 * scale, 32 * scale);
+    this.add
+      .image(deskPos.x, deskPos.y, 'airport-props', 0)
+      .setOrigin(0.5, 72 / 80)
+      .setScale(scale)
+      .setDepth(deskPos.y);
 
-    const oscarPos = cartToIso(1, 2, originX, originY);
+    const oscarPos = cartToIso(1, 2, originX, originY, 64 * scale, 32 * scale);
     const oscarPreview = this.add
       .sprite(oscarPos.x, oscarPos.y, 'oscar', 7)
       .setOrigin(0.5, 58 / 64)
+      .setScale(scale)
       .setDepth(oscarPos.y + 4);
 
-    const touristPos = cartToIso(3, 2, originX, originY);
+    const touristPos = cartToIso(3, 2, originX, originY, 64 * scale, 32 * scale);
     const touristPreview = this.add
       .sprite(touristPos.x, touristPos.y, 'tourist', 2 * 6 + 4)
       .setOrigin(0.5, 58 / 64)
+      .setScale(scale)
       .setDepth(touristPos.y + 4);
 
     this.tweens.add({

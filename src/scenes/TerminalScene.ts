@@ -140,18 +140,6 @@ export class TerminalScene extends Phaser.Scene {
     this.originX = 512 - (this.level.cols - this.level.rows) * 16;
     this.originY = this.level.rows >= 13 ? 132 : 146;
 
-    const { width, height } = this.scale;
-    if (height > width) {
-      const roomPixelW = (this.level.cols + this.level.rows) * 32;
-      const zoom = Math.min(0.8, (width - 20) / roomPixelW);
-      const worldMidY = this.originY + (this.level.cols + this.level.rows - 2) * 8;
-      this.cameras.main.setZoom(zoom);
-      this.cameras.main.centerOn(512, worldMidY + (height / 2 - 380) / zoom);
-    } else {
-      this.cameras.main.setZoom(1);
-      this.cameras.main.centerOn(width / 2, height / 2);
-    }
-
     this.buildGridMaps();
     this.renderRoomDiorama();
     this.spawnOscar();
@@ -159,6 +147,19 @@ export class TerminalScene extends Phaser.Scene {
     this.spawnMovingCarts();
     this.spawnNpcs();
     this.setupInputs();
+
+    const { width, height } = this.scale;
+    const isMobileView = height > width || height < 580;
+    if (isMobileView) {
+      const zoom = height > width ? 0.96 : 1.02;
+      this.cameras.main.setZoom(zoom);
+      this.cameras.main.setBounds(-80, 0, 1180, 760);
+      this.cameras.main.startFollow(this.oscarSprite, true, 0.16, 0.16);
+      this.cameras.main.setFollowOffset(0, height > width ? 65 : 20);
+    } else {
+      this.cameras.main.setZoom(1);
+      this.cameras.main.centerOn(width / 2, height / 2);
+    }
 
     synth8Bit.setUrgencyTier('calm');
     synth8Bit.startBgm();
@@ -1083,6 +1084,15 @@ export class TerminalScene extends Phaser.Scene {
       this.machineBattery > 0.6 &&
       Math.hypot(this.playerCol - this.machineCol, this.playerRow - this.machineRow) <= 1.75;
 
+    const playerIso = cartToIso(this.playerCol, this.playerRow, this.originX, this.originY);
+    const exitIso = cartToIso(
+      this.level.exitTile.col,
+      this.level.exitTile.row,
+      this.originX,
+      this.originY
+    );
+    const exitAngleRad = Math.atan2(exitIso.y - playerIso.y, exitIso.x - playerIso.x);
+
     this.events.emit('hud:update', {
       levelId: this.level.id,
       winMode: this.level.winMode,
@@ -1095,6 +1105,7 @@ export class TerminalScene extends Phaser.Scene {
       isRidingMachine: this.isRidingMachine,
       canMountMachine,
       machineBatteryPct: this.hasMachine ? (this.machineBattery / this.machineBatteryMax) * 100 : 0,
+      exitAngleRad,
     });
   }
 }
