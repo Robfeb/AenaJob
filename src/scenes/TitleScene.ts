@@ -38,11 +38,11 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { width } = this.scale;
+    const { width, height } = this.scale;
+    const isPortrait = height > width;
     this.cameras.main.setBackgroundColor('#0c1b2e');
     this.levelCards = [];
 
-    // Start main menu 8-bit lounge music (and unlock on first user interaction if browser-suspended)
     synth8Bit.setUrgencyTier('calm');
     synth8Bit.startBgm();
 
@@ -54,26 +54,29 @@ export class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', unlockMenuAudio);
     this.input.keyboard?.once('keydown', unlockMenuAudio);
 
-    // Decorative isometric floor diorama preview in the background
-    this.drawMiniDiorama(width / 2, 212);
+    // Decorative isometric floor diorama preview
+    this.drawMiniDiorama(width / 2, isPortrait ? 248 : 212);
 
-    // Top-left subtle audio hint if Web Audio awaits first click
+    // Top utility row
     this.musicHintText = this.add
-      .text(20, 22, '', {
+      .text(16, 26, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '12px',
+        fontSize: isPortrait ? '13px' : '12px',
         color: '#f5b82e',
         fontStyle: 'bold',
       })
       .setOrigin(0, 0.5);
 
-    // Top-right Language & Audio toggles
+    const langX = isPortrait ? width - 178 : width - 190;
+    const muteX = isPortrait ? width - 58 : width - 62;
+    const btnH = isPortrait ? 40 : 34;
+
     const langBtn = this.add
-      .rectangle(width - 190, 30, 165, 34, 0x16324f)
+      .rectangle(langX, 30, isPortrait ? 136 : 165, btnH, 0x16324f)
       .setStrokeStyle(2, 0x54b948)
       .setInteractive({ useHandCursor: true });
     this.langBtnText = this.add
-      .text(width - 190, 30, '', {
+      .text(langX, 30, '', {
         fontFamily: '"Courier New", monospace',
         fontSize: '14px',
         color: '#f6f8fc',
@@ -87,11 +90,11 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const muteBtn = this.add
-      .rectangle(width - 62, 30, 82, 34, 0x16324f)
+      .rectangle(muteX, 30, 84, btnH, 0x16324f)
       .setStrokeStyle(2, 0x1e78be)
       .setInteractive({ useHandCursor: true });
     this.muteBtnText = this.add
-      .text(width - 62, 30, '', {
+      .text(muteX, 30, '', {
         fontFamily: '"Courier New", monospace',
         fontSize: '13px',
         color: '#f6f8fc',
@@ -108,9 +111,9 @@ export class TitleScene extends Phaser.Scene {
 
     // Title Banner
     this.add
-      .text(width / 2, 62, 'AENAJOB', {
+      .text(width / 2, isPortrait ? 86 : 62, 'AENAJOB', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '54px',
+        fontSize: isPortrait ? '56px' : '54px',
         color: '#f6f8fc',
         fontStyle: 'bold',
         stroke: '#005596',
@@ -119,88 +122,83 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.taglineText = this.add
-      .text(width / 2, 108, '', {
+      .text(width / 2, isPortrait ? 132 : 108, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '16px',
+        fontSize: isPortrait ? '17px' : '16px',
         color: '#7ad46e',
         fontStyle: 'bold',
+        align: 'center',
+        wordWrap: { width: width - 40 },
       })
       .setOrigin(0.5);
 
     this.subtitleText = this.add
-      .text(width / 2, 133, '', {
+      .text(width / 2, isPortrait ? 168 : 133, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '14px',
+        fontSize: isPortrait ? '15px' : '14px',
         color: '#d1dbe6',
+        align: 'center',
+        wordWrap: { width: width - 48 },
       })
       .setOrigin(0.5);
 
-    // Terminal Level Selector Row (TERM-01 .. TERM-04)
+    // Terminal Level Selector
+    const selectY = isPortrait ? 390 : 308;
     this.selectLabelText = this.add
-      .text(width / 2, 308, '', {
+      .text(width / 2, selectY, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '13px',
+        fontSize: isPortrait ? '15px' : '13px',
         color: '#7ae7ff',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
-    const cardWidth = 196;
-    const gap = 16;
-    const totalW = LEVELS.length * cardWidth + (LEVELS.length - 1) * gap;
-    const startX = width / 2 - totalW / 2 + cardWidth / 2;
-
-    LEVELS.forEach((lvl, idx) => {
-      const cx = startX + idx * (cardWidth + gap);
-      const cy = 350;
-      const bg = this.add
-        .rectangle(cx, cy, cardWidth, 54, 0x132740, 0.94)
-        .setStrokeStyle(2, 0x1e78be)
-        .setInteractive({ useHandCursor: true });
-
-      const codeText = this.add
-        .text(cx, cy - 10, lvl.id, {
-          fontFamily: '"Courier New", monospace',
-          fontSize: '15px',
-          color: '#f6f8fc',
-          fontStyle: 'bold',
-        })
-        .setOrigin(0.5);
-
-      const statusText = this.add
-        .text(cx, cy + 12, '', {
-          fontFamily: '"Courier New", monospace',
-          fontSize: '11px',
-          color: '#cbd7e4',
-        })
-        .setOrigin(0.5);
-
-      bg.on('pointerdown', () => {
-        synth8Bit.playUiClick();
-        this.selectedLevelId = lvl.id;
-        this.refreshTexts();
+    if (isPortrait) {
+      // 2x2 grid of large tap-friendly cards
+      const cardW = 264;
+      const cardH = 70;
+      const gapX = 18;
+      const gapY = 14;
+      LEVELS.forEach((lvl, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cx = width / 2 + (col === 0 ? -(cardW / 2 + gapX / 2) : cardW / 2 + gapX / 2);
+        const cy = 446 + row * (cardH + gapY);
+        this.createLevelCard(lvl.id, cx, cy, cardW, cardH, true);
       });
-
-      this.levelCards.push({ levelId: lvl.id, bg, codeText, statusText });
-    });
+    } else {
+      const cardWidth = 196;
+      const gap = 16;
+      const totalW = LEVELS.length * cardWidth + (LEVELS.length - 1) * gap;
+      const startX = width / 2 - totalW / 2 + cardWidth / 2;
+      LEVELS.forEach((lvl, idx) => {
+        const cx = startX + idx * (cardWidth + gap);
+        this.createLevelCard(lvl.id, cx, 350, cardWidth, 54, false);
+      });
+    }
 
     this.selectedDescText = this.add
-      .text(width / 2, 396, '', {
+      .text(width / 2, isPortrait ? 584 : 396, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '13px',
+        fontSize: isPortrait ? '15px' : '13px',
         color: '#e8edf2',
+        align: 'center',
+        wordWrap: { width: width - 48 },
       })
       .setOrigin(0.5);
 
     // Start Shift CTA Button
+    const startY = isPortrait ? 656 : 444;
+    const startW = isPortrait ? 460 : 340;
+    const startH = isPortrait ? 64 : 48;
     const startBg = this.add
-      .rectangle(width / 2, 444, 340, 48, 0x54b948)
+      .rectangle(width / 2, startY, startW, startH, 0x54b948)
       .setStrokeStyle(3, 0xf6f8fc)
       .setInteractive({ useHandCursor: true });
     this.startLabel = this.add
-      .text(width / 2, 444, '', {
+      .text(width / 2, startY, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '19px',
+        fontSize: isPortrait ? '22px' : '19px',
         color: '#0b1623',
         fontStyle: 'bold',
       })
@@ -213,44 +211,92 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.startGame());
 
     // Controls & Goal card
+    const cardBoxY = isPortrait ? 820 : 550;
+    const cardBoxW = isPortrait ? 556 : 860;
+    const cardBoxH = isPortrait ? 210 : 118;
     this.add
-      .rectangle(width / 2, 550, 860, 118, 0x10233a, 0.92)
+      .rectangle(width / 2, cardBoxY, cardBoxW, cardBoxH, 0x10233a, 0.92)
       .setStrokeStyle(2, 0x1e78be);
 
     this.controlsHeader = this.add
-      .text(width / 2, 508, '', {
+      .text(width / 2, isPortrait ? 736 : 508, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '14px',
+        fontSize: isPortrait ? '16px' : '14px',
         color: '#f5b82e',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     this.controlsDesktopText = this.add
-      .text(width / 2, 533, '', {
+      .text(width / 2, isPortrait ? 780 : 533, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '13px',
+        fontSize: isPortrait ? '14px' : '13px',
         color: '#e8edf2',
+        align: 'center',
+        wordWrap: { width: cardBoxW - 36 },
       })
       .setOrigin(0.5);
 
     this.controlsTouchText = this.add
-      .text(width / 2, 556, '', {
+      .text(width / 2, isPortrait ? 832 : 556, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '13px',
+        fontSize: isPortrait ? '14px' : '13px',
         color: '#cbd7e4',
+        align: 'center',
+        wordWrap: { width: cardBoxW - 36 },
       })
       .setOrigin(0.5);
 
     this.goalText = this.add
-      .text(width / 2, 585, '', {
+      .text(width / 2, isPortrait ? 884 : 585, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '13px',
+        fontSize: isPortrait ? '14px' : '13px',
         color: '#7ad46e',
+        align: 'center',
+        wordWrap: { width: cardBoxW - 36 },
       })
       .setOrigin(0.5);
 
     this.refreshTexts();
+  }
+
+  private createLevelCard(
+    levelId: string,
+    cx: number,
+    cy: number,
+    w: number,
+    h: number,
+    portrait: boolean
+  ): void {
+    const bg = this.add
+      .rectangle(cx, cy, w, h, 0x132740, 0.94)
+      .setStrokeStyle(2, 0x1e78be)
+      .setInteractive({ useHandCursor: true });
+
+    const codeText = this.add
+      .text(cx, cy - (portrait ? 13 : 10), levelId, {
+        fontFamily: '"Courier New", monospace',
+        fontSize: portrait ? '18px' : '15px',
+        color: '#f6f8fc',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    const statusText = this.add
+      .text(cx, cy + (portrait ? 13 : 12), '', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: portrait ? '13px' : '11px',
+        color: '#cbd7e4',
+      })
+      .setOrigin(0.5);
+
+    bg.on('pointerdown', () => {
+      synth8Bit.playUiClick();
+      this.selectedLevelId = levelId;
+      this.refreshTexts();
+    });
+
+    this.levelCards.push({ levelId, bg, codeText, statusText });
   }
 
   private drawMiniDiorama(originX: number, originY: number): void {
@@ -315,7 +361,9 @@ export class TitleScene extends Phaser.Scene {
     this.controlsDesktopText.setText(t.controlsDesktop);
     this.controlsTouchText.setText(t.controlsTouch);
     this.goalText.setText(t.goalSummary);
-    this.langBtnText.setText(`LANG: ${i18n.getLang()}`);
+    this.langBtnText.setText(
+      i18n.getLang() === 'GROMENAGUER' ? 'GROM' : `LANG: ${i18n.getLang()}`
+    );
     this.muteBtnText.setText(synth8Bit.isMuted() ? 'MUTE' : '8-BIT');
     this.refreshAudioHint();
 

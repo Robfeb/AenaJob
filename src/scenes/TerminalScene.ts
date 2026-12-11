@@ -128,6 +128,10 @@ export class TerminalScene extends Phaser.Scene {
     super('TerminalScene');
   }
 
+  public getCurrentLevelId(): string {
+    return this.level.id;
+  }
+
   create(data?: { levelId?: string }): void {
     const levelDef = getLevelById(data?.levelId ?? 'TERM-01');
     this.resetState(levelDef);
@@ -135,6 +139,18 @@ export class TerminalScene extends Phaser.Scene {
 
     this.originX = 512 - (this.level.cols - this.level.rows) * 16;
     this.originY = this.level.rows >= 13 ? 132 : 146;
+
+    const { width, height } = this.scale;
+    if (height > width) {
+      const roomPixelW = (this.level.cols + this.level.rows) * 32;
+      const zoom = Math.min(0.8, (width - 20) / roomPixelW);
+      const worldMidY = this.originY + (this.level.cols + this.level.rows - 2) * 8;
+      this.cameras.main.setZoom(zoom);
+      this.cameras.main.centerOn(512, worldMidY + (height / 2 - 380) / zoom);
+    } else {
+      this.cameras.main.setZoom(1);
+      this.cameras.main.centerOn(width / 2, height / 2);
+    }
 
     this.buildGridMaps();
     this.renderRoomDiorama();
@@ -445,9 +461,8 @@ export class TerminalScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.gameEnded || this.activeDialogueNpc) return;
-      if (pointer.y < 64) return;
       const hud = this.scene.get('HudScene') as HudScene | undefined;
-      if (hud && pointer.y > 510 && (pointer.x < 190 || pointer.x > 840)) return;
+      if (hud?.isPointerOverHud(pointer.x, pointer.y)) return;
 
       const target = screenToTile(pointer.worldX, pointer.worldY, this.originX, this.originY);
       // Clicking directly on the parked cleaning machine when nearby mounts it!

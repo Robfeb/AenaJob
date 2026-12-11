@@ -34,6 +34,7 @@ export class HudScene extends Phaser.Scene {
   private clockText!: Phaser.GameObjects.Text;
   private marronText!: Phaser.GameObjects.Text;
   private marronBarFill!: Phaser.GameObjects.Rectangle;
+  private marronBarWidth = 178;
   private busyBadgeBg!: Phaser.GameObjects.Rectangle;
   private busyBadgeText!: Phaser.GameObjects.Text;
   private langBtnText!: Phaser.GameObjects.Text;
@@ -47,6 +48,7 @@ export class HudScene extends Phaser.Scene {
   private dialogueTitle!: Phaser.GameObjects.Text;
   private dialogueTimerText!: Phaser.GameObjects.Text;
   private dialogueTimerBar!: Phaser.GameObjects.Rectangle;
+  private dialogueTimerMaxW = 620;
   private dialogueQuestionText!: Phaser.GameObjects.Text;
   private dialogueFeedbackText!: Phaser.GameObjects.Text;
   private btnYesText!: Phaser.GameObjects.Text;
@@ -54,20 +56,34 @@ export class HudScene extends Phaser.Scene {
   private btnGromText!: Phaser.GameObjects.Text;
   private dialogueButtonsActive = false;
 
-  // Virtual Touch D-Pad
+  // Virtual Multi-Touch Analog Thumbstick Pad + Fake-Busy Button
   private touchContainer!: Phaser.GameObjects.Container;
   private dpadEnabled = false;
-  private dpadVector = { x: 0, y: 0 };
+  private stickOrigin = { x: 106, y: 538 };
+  private stickMaxRadius = 52;
+  private stickKnob!: Phaser.GameObjects.Arc;
+  private stickVector = { x: 0, y: 0 };
+  private activeStickPointerId: number | null = null;
+
+  private busyBtnPos = { x: 916, y: 538 };
+  private busyBtnRadius = 50;
+  private busyCircle!: Phaser.GameObjects.Arc;
   private touchBusyHeld = false;
+  private activeBusyPointerId: number | null = null;
 
   // End-of-Shift Overlay
   private resultContainer!: Phaser.GameObjects.Container;
+  private resultVisible = false;
 
   // Cleaning Machine HUD Widget (TERM-03)
   private machineContainer!: Phaser.GameObjects.Container;
   private machineBg!: Phaser.GameObjects.Rectangle;
   private machineLabel!: Phaser.GameObjects.Text;
   private machineBatteryFill!: Phaser.GameObjects.Rectangle;
+  private machineBarW = 210;
+
+  private topBarHeight = 60;
+  private isPortrait = false;
 
   private lastHud: HudStateSnapshot = {
     levelId: 'TERM-01',
@@ -84,141 +100,52 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { width } = this.scale;
+    const { width, height } = this.scale;
+    this.isPortrait = height > width;
+    this.topBarHeight = this.isPortrait ? 108 : 60;
+    this.resultVisible = false;
+    this.activeStickPointerId = null;
+    this.activeBusyPointerId = null;
+    this.stickVector = { x: 0, y: 0 };
+    this.touchBusyHeld = false;
 
-    this.dpadEnabled =
+    const isTouchDevice =
       typeof window !== 'undefined' &&
       Boolean(
-        window.matchMedia?.('(pointer: coarse)').matches ||
-          ('ontouchstart' in window && window.innerWidth < 900)
+        navigator.maxTouchPoints > 0 ||
+          'ontouchstart' in window ||
+          window.matchMedia?.('(pointer: coarse)').matches ||
+          this.isPortrait
       );
+    this.dpadEnabled = isTouchDevice;
 
-    // Top HUD Bar
-    this.add.rectangle(width / 2, 30, width, 60, 0x0b1623, 0.94).setStrokeStyle(2, 0x005596);
-
-    this.levelText = this.add.text(16, 10, '', {
-      fontFamily: '"Courier New", monospace',
-      fontSize: '15px',
-      color: '#f6f8fc',
-      fontStyle: 'bold',
-    });
-
-    this.exitStatusText = this.add.text(16, 32, '', {
-      fontFamily: '"Courier New", monospace',
-      fontSize: '13px',
-      color: '#f5b82e',
-      fontStyle: 'bold',
-    });
-
-    // Shift Clock
-    this.add.rectangle(360, 30, 128, 42, 0x132740).setStrokeStyle(2, 0x1e78be);
-    this.clockText = this.add
-      .text(360, 30, '01:00', {
-        fontFamily: '"Courier New", monospace',
-        fontSize: '18px',
-        color: '#7ae7ff',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-
-    // Marrón Meter
-    this.add.rectangle(534, 30, 196, 42, 0x132740).setStrokeStyle(2, 0x1e78be);
-    this.marronText = this.add.text(444, 12, '', {
-      fontFamily: '"Courier New", monospace',
-      fontSize: '12px',
-      color: '#e8edf2',
-      fontStyle: 'bold',
-    });
-    this.add.rectangle(444, 38, 178, 10, 0x1b2230).setOrigin(0, 0.5);
-    this.marronBarFill = this.add.rectangle(444, 38, 2, 10, 0x54b948).setOrigin(0, 0.5);
-
-    // Fake-Busy Badge
-    this.busyBadgeBg = this.add.rectangle(692, 30, 104, 38, 0x1a2c44).setStrokeStyle(2, 0x45556c);
-    this.busyBadgeText = this.add
-      .text(692, 30, '', {
-        fontFamily: '"Courier New", monospace',
-        fontSize: '11px',
-        color: '#cfd8e3',
-        fontStyle: 'bold',
-        align: 'center',
-      })
-      .setOrigin(0.5);
-
-    // Quick HUD Buttons: Lang, Mute, D-Pad
-    const langBtn = this.add
-      .rectangle(790, 30, 78, 34, 0x16324f)
-      .setStrokeStyle(2, 0x54b948)
-      .setInteractive({ useHandCursor: true });
-    this.langBtnText = this.add
-      .text(790, 30, '', {
-        fontFamily: '"Courier New", monospace',
-        fontSize: '12px',
-        color: '#f6f8fc',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    langBtn.on('pointerdown', () => {
-      synth8Bit.playUiClick();
-      i18n.cycleLang();
-      this.refreshStaticTexts();
-    });
-
-    const muteBtn = this.add
-      .rectangle(878, 30, 82, 34, 0x16324f)
-      .setStrokeStyle(2, 0x1e78be)
-      .setInteractive({ useHandCursor: true });
-    this.muteBtnText = this.add
-      .text(878, 30, '', {
-        fontFamily: '"Courier New", monospace',
-        fontSize: '11px',
-        color: '#f6f8fc',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    muteBtn.on('pointerdown', () => {
-      synth8Bit.unlock();
-      synth8Bit.toggleMute();
-      if (!synth8Bit.isMuted()) synth8Bit.startBgm();
-      synth8Bit.playUiClick();
-      this.refreshStaticTexts();
-    });
-
-    const padBtn = this.add
-      .rectangle(968, 30, 82, 34, 0x16324f)
-      .setStrokeStyle(2, 0xf5b82e)
-      .setInteractive({ useHandCursor: true });
-    this.padBtnText = this.add
-      .text(968, 30, '', {
-        fontFamily: '"Courier New", monospace',
-        fontSize: '11px',
-        color: '#f6f8fc',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5);
-    padBtn.on('pointerdown', () => {
-      synth8Bit.playUiClick();
-      this.dpadEnabled = !this.dpadEnabled;
-      this.touchContainer.setVisible(this.dpadEnabled);
-      this.refreshStaticTexts();
-    });
+    this.buildTopBar(width);
 
     // Toast Notification
-    this.toastContainer = this.add.container(width / 2, 84).setVisible(false);
-    const toastBg = this.add.rectangle(0, 0, 560, 32, 0x0b1623, 0.92).setStrokeStyle(2, 0xf5b82e);
+    this.toastContainer = this.add
+      .container(width / 2, this.topBarHeight + 24)
+      .setVisible(false)
+      .setDepth(80);
+    const toastW = this.isPortrait ? 548 : 560;
+    const toastBg = this.add.rectangle(0, 0, toastW, 34, 0x0b1623, 0.94).setStrokeStyle(2, 0xf5b82e);
     this.toastText = this.add
       .text(0, 0, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '14px',
+        fontSize: this.isPortrait ? '13px' : '14px',
         color: '#f5b82e',
         fontStyle: 'bold',
+        align: 'center',
+        wordWrap: { width: toastW - 20 },
       })
       .setOrigin(0.5);
     this.toastContainer.add([toastBg, this.toastText]);
 
     this.buildDialogueOverlay();
-    this.buildTouchControls();
+    this.buildAnalogTouchPad();
     this.buildMachineWidget();
-    this.resultContainer = this.add.container(width / 2, 320).setVisible(false);
+    this.resultContainer = this.add
+      .container(width / 2, this.isPortrait ? 440 : 320)
+      .setVisible(false);
 
     // Keyboard shortcuts 1, 2, 3 for dialogue
     this.input.keyboard?.on('keydown-ONE', () => this.emitChoice('YES'));
@@ -252,72 +179,275 @@ export class HudScene extends Phaser.Scene {
     this.refreshStaticTexts();
   }
 
+  private buildTopBar(width: number): void {
+    this.add
+      .rectangle(width / 2, this.topBarHeight / 2, width, this.topBarHeight, 0x0b1623, 0.95)
+      .setStrokeStyle(2, 0x005596);
+
+    if (this.isPortrait) {
+      // Row 1: Level title + quick toggles
+      this.levelText = this.add.text(12, 16, '', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '14px',
+        color: '#f6f8fc',
+        fontStyle: 'bold',
+      });
+
+      this.addHudButton(416, 26, 68, 34, 0x54b948, (txt) => (this.langBtnText = txt), () => {
+        synth8Bit.playUiClick();
+        i18n.cycleLang();
+        this.refreshStaticTexts();
+      });
+      this.addHudButton(492, 26, 74, 34, 0x1e78be, (txt) => (this.muteBtnText = txt), () => {
+        synth8Bit.unlock();
+        synth8Bit.toggleMute();
+        if (!synth8Bit.isMuted()) synth8Bit.startBgm();
+        synth8Bit.playUiClick();
+        this.refreshStaticTexts();
+      });
+      this.addHudButton(564, 26, 62, 34, 0xf5b82e, (txt) => (this.padBtnText = txt), () => {
+        synth8Bit.playUiClick();
+        this.dpadEnabled = !this.dpadEnabled;
+        this.touchContainer.setVisible(this.dpadEnabled);
+        this.refreshStaticTexts();
+      });
+
+      // Row 2: Exit status + Clock + Marrón meter + Busy badge
+      this.exitStatusText = this.add.text(12, 74, '', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '12px',
+        color: '#f5b82e',
+        fontStyle: 'bold',
+      });
+
+      this.add.rectangle(270, 78, 92, 40, 0x132740).setStrokeStyle(2, 0x1e78be);
+      this.clockText = this.add
+        .text(270, 78, '01:00', {
+          fontFamily: '"Courier New", monospace',
+          fontSize: '19px',
+          color: '#7ae7ff',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5);
+
+      this.marronBarWidth = 152;
+      this.add.rectangle(408, 78, 170, 40, 0x132740).setStrokeStyle(2, 0x1e78be);
+      this.marronText = this.add.text(332, 62, '', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '12px',
+        color: '#e8edf2',
+        fontStyle: 'bold',
+      });
+      this.add.rectangle(332, 86, this.marronBarWidth, 10, 0x1b2230).setOrigin(0, 0.5);
+      this.marronBarFill = this.add.rectangle(332, 86, 2, 10, 0x54b948).setOrigin(0, 0.5);
+
+      this.busyBadgeBg = this.add.rectangle(546, 78, 86, 40, 0x1a2c44).setStrokeStyle(2, 0x45556c);
+      this.busyBadgeText = this.add
+        .text(546, 78, '', {
+          fontFamily: '"Courier New", monospace',
+          fontSize: '11px',
+          color: '#cfd8e3',
+          fontStyle: 'bold',
+          align: 'center',
+        })
+        .setOrigin(0.5);
+      return;
+    }
+
+    // Landscape 1024x640 top HUD
+    this.levelText = this.add.text(16, 10, '', {
+      fontFamily: '"Courier New", monospace',
+      fontSize: '15px',
+      color: '#f6f8fc',
+      fontStyle: 'bold',
+    });
+
+    this.exitStatusText = this.add.text(16, 32, '', {
+      fontFamily: '"Courier New", monospace',
+      fontSize: '13px',
+      color: '#f5b82e',
+      fontStyle: 'bold',
+    });
+
+    this.add.rectangle(360, 30, 128, 42, 0x132740).setStrokeStyle(2, 0x1e78be);
+    this.clockText = this.add
+      .text(360, 30, '01:00', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '18px',
+        color: '#7ae7ff',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+
+    this.marronBarWidth = 178;
+    this.add.rectangle(534, 30, 196, 42, 0x132740).setStrokeStyle(2, 0x1e78be);
+    this.marronText = this.add.text(444, 12, '', {
+      fontFamily: '"Courier New", monospace',
+      fontSize: '12px',
+      color: '#e8edf2',
+      fontStyle: 'bold',
+    });
+    this.add.rectangle(444, 38, this.marronBarWidth, 10, 0x1b2230).setOrigin(0, 0.5);
+    this.marronBarFill = this.add.rectangle(444, 38, 2, 10, 0x54b948).setOrigin(0, 0.5);
+
+    this.busyBadgeBg = this.add.rectangle(692, 30, 104, 38, 0x1a2c44).setStrokeStyle(2, 0x45556c);
+    this.busyBadgeText = this.add
+      .text(692, 30, '', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '11px',
+        color: '#cfd8e3',
+        fontStyle: 'bold',
+        align: 'center',
+      })
+      .setOrigin(0.5);
+
+    this.addHudButton(790, 30, 78, 34, 0x54b948, (txt) => (this.langBtnText = txt), () => {
+      synth8Bit.playUiClick();
+      i18n.cycleLang();
+      this.refreshStaticTexts();
+    });
+    this.addHudButton(878, 30, 82, 34, 0x1e78be, (txt) => (this.muteBtnText = txt), () => {
+      synth8Bit.unlock();
+      synth8Bit.toggleMute();
+      if (!synth8Bit.isMuted()) synth8Bit.startBgm();
+      synth8Bit.playUiClick();
+      this.refreshStaticTexts();
+    });
+    this.addHudButton(968, 30, 82, 34, 0xf5b82e, (txt) => (this.padBtnText = txt), () => {
+      synth8Bit.playUiClick();
+      this.dpadEnabled = !this.dpadEnabled;
+      this.touchContainer.setVisible(this.dpadEnabled);
+      this.refreshStaticTexts();
+    });
+  }
+
+  private addHudButton(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    stroke: number,
+    assignText: (txt: Phaser.GameObjects.Text) => void,
+    onDown: () => void
+  ): void {
+    const btn = this.add
+      .rectangle(x, y, w, h, 0x16324f)
+      .setStrokeStyle(2, stroke)
+      .setInteractive({ useHandCursor: true });
+    const txt = this.add
+      .text(x, y, '', {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '11px',
+        color: '#f6f8fc',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5);
+    assignText(txt);
+    btn.on('pointerdown', onDown);
+  }
+
   public getTouchInput(): { x: number; y: number; busyHeld: boolean } {
     return {
-      x: this.dpadVector.x,
-      y: this.dpadVector.y,
+      x: this.stickVector.x,
+      y: this.stickVector.y,
       busyHeld: this.touchBusyHeld,
     };
   }
 
+  public isPointerOverHud(screenX: number, screenY: number): boolean {
+    if (screenY <= this.topBarHeight + 4) return true;
+    if (this.resultVisible || this.dialogueContainer.visible) return true;
+
+    if (this.machineContainer.visible) {
+      const mx = this.machineContainer.x;
+      const my = this.machineContainer.y;
+      if (Math.abs(screenX - mx) <= 136 && Math.abs(screenY - my) <= 28) return true;
+    }
+
+    if (this.dpadEnabled) {
+      if (Math.hypot(screenX - this.stickOrigin.x, screenY - this.stickOrigin.y) <= 105) {
+        return true;
+      }
+      if (Math.hypot(screenX - this.busyBtnPos.x, screenY - this.busyBtnPos.y) <= 82) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private buildDialogueOverlay(): void {
-    const { width } = this.scale;
-    this.dialogueContainer = this.add.container(width / 2, 488).setVisible(false).setDepth(100);
+    const { width, height } = this.scale;
+    const panelW = this.isPortrait ? 568 : 760;
+    const panelH = this.isPortrait ? 276 : 210;
+    const cy = this.isPortrait ? height - 295 : 488;
+    this.dialogueContainer = this.add.container(width / 2, cy).setVisible(false).setDepth(100);
 
-    const panel = this.add.rectangle(0, 0, 760, 210, 0x0b1623, 0.96).setStrokeStyle(3, 0xf5b82e);
-    const portraitBg = this.add.rectangle(-318, -32, 74, 74, 0x16324f).setStrokeStyle(2, 0xe64545);
-    const portrait = this.add.sprite(-318, -32, 'tourist', 4).setScale(1.1);
+    const panel = this.add.rectangle(0, 0, panelW, panelH, 0x0b1623, 0.97).setStrokeStyle(3, 0xf5b82e);
+    const portraitX = -panelW / 2 + 52;
+    const portraitY = -panelH / 2 + 64;
+    const portraitBg = this.add
+      .rectangle(portraitX, portraitY, 72, 72, 0x16324f)
+      .setStrokeStyle(2, 0xe64545);
+    const portrait = this.add.sprite(portraitX, portraitY, 'tourist', 4).setScale(1.05);
 
-    this.dialogueTitle = this.add.text(-264, -78, '', {
+    const textLeft = portraitX + 52;
+    this.dialogueTitle = this.add.text(textLeft, -panelH / 2 + 18, '', {
       fontFamily: '"Courier New", monospace',
-      fontSize: '14px',
+      fontSize: this.isPortrait ? '13px' : '14px',
       color: '#e64545',
       fontStyle: 'bold',
     });
 
-    this.dialogueTimerText = this.add.text(285, -78, '5.0s', {
+    this.dialogueTimerText = this.add.text(panelW / 2 - 68, -panelH / 2 + 16, '5.0s', {
       fontFamily: '"Courier New", monospace',
       fontSize: '16px',
       color: '#f5b82e',
       fontStyle: 'bold',
     });
 
-    const timerBg = this.add.rectangle(-264, -54, 620, 8, 0x1b2230).setOrigin(0, 0.5);
-    this.dialogueTimerBar = this.add.rectangle(-264, -54, 620, 8, 0xf5b82e).setOrigin(0, 0.5);
+    this.dialogueTimerMaxW = panelW - 134;
+    const timerBg = this.add
+      .rectangle(textLeft, -panelH / 2 + 44, this.dialogueTimerMaxW, 8, 0x1b2230)
+      .setOrigin(0, 0.5);
+    this.dialogueTimerBar = this.add
+      .rectangle(textLeft, -panelH / 2 + 44, this.dialogueTimerMaxW, 8, 0xf5b82e)
+      .setOrigin(0, 0.5);
 
-    this.dialogueQuestionText = this.add.text(-264, -36, '', {
+    this.dialogueQuestionText = this.add.text(textLeft, -panelH / 2 + 60, '', {
       fontFamily: '"Courier New", monospace',
-      fontSize: '17px',
+      fontSize: this.isPortrait ? '16px' : '17px',
       color: '#ffffff',
-      wordWrap: { width: 615 },
+      wordWrap: { width: this.dialogueTimerMaxW },
     });
 
     this.dialogueFeedbackText = this.add
-      .text(0, 12, '', {
+      .text(0, this.isPortrait ? 18 : 12, '', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '15px',
+        fontSize: this.isPortrait ? '14px' : '15px',
         color: '#7ad46e',
         fontStyle: 'bold',
         align: 'center',
-        wordWrap: { width: 710 },
+        wordWrap: { width: panelW - 36 },
       })
       .setOrigin(0.5);
 
     const makeChoiceBtn = (
       x: number,
+      y: number,
       w: number,
+      h: number,
       fill: number,
       hoverFill: number,
       choice: DialogueChoice
     ) => {
       const rect = this.add
-        .rectangle(x, 66, w, 46, fill)
+        .rectangle(x, y, w, h, fill)
         .setStrokeStyle(2, 0xf6f8fc)
         .setInteractive({ useHandCursor: true });
       const label = this.add
-        .text(x, 66, '', {
+        .text(x, y, '', {
           fontFamily: '"Courier New", monospace',
-          fontSize: '15px',
+          fontSize: this.isPortrait ? '14px' : '15px',
           color: '#0b1623',
           fontStyle: 'bold',
         })
@@ -329,9 +459,17 @@ export class HudScene extends Phaser.Scene {
       return { rect, label };
     };
 
-    const yesBtn = makeChoiceBtn(-235, 195, 0x4992e8, 0x7ae7ff, 'YES');
-    const noBtn = makeChoiceBtn(-15, 195, 0xe64545, 0xff7676, 'NO');
-    const gromBtn = makeChoiceBtn(225, 240, 0x54b948, 0x7ad46e, 'GROMENAGUER');
+    const btnY = this.isPortrait ? 86 : 66;
+    const btnH = this.isPortrait ? 60 : 46;
+    const yesBtn = this.isPortrait
+      ? makeChoiceBtn(-175, btnY, 160, btnH, 0x4992e8, 0x7ae7ff, 'YES')
+      : makeChoiceBtn(-235, btnY, 195, btnH, 0x4992e8, 0x7ae7ff, 'YES');
+    const noBtn = this.isPortrait
+      ? makeChoiceBtn(-5, btnY, 150, btnH, 0xe64545, 0xff7676, 'NO')
+      : makeChoiceBtn(-15, btnY, 195, btnH, 0xe64545, 0xff7676, 'NO');
+    const gromBtn = this.isPortrait
+      ? makeChoiceBtn(176, btnY, 184, btnH, 0x54b948, 0x7ad46e, 'GROMENAGUER')
+      : makeChoiceBtn(225, btnY, 240, btnH, 0x54b948, 0x7ad46e, 'GROMENAGUER');
 
     this.btnYesText = yesBtn.label;
     this.btnNoText = noBtn.label;
@@ -356,85 +494,145 @@ export class HudScene extends Phaser.Scene {
     ]);
   }
 
-  private buildTouchControls(): void {
+  private buildAnalogTouchPad(): void {
     const { width, height } = this.scale;
-    this.touchContainer = this.add.container(0, 0).setVisible(this.dpadEnabled).setDepth(50);
+    this.touchContainer = this.add.container(0, 0).setVisible(this.dpadEnabled).setDepth(55);
 
-    const makeDirBtn = (x: number, y: number, label: string, vx: number, vy: number) => {
-      const r = this.add
-        .rectangle(x, y, 48, 44, 0x132740, 0.85)
-        .setStrokeStyle(2, 0x7ae7ff)
-        .setInteractive({ useHandCursor: true });
-      const txt = this.add
-        .text(x, y, label, {
-          fontFamily: '"Courier New", monospace',
-          fontSize: '18px',
-          color: '#f6f8fc',
-          fontStyle: 'bold',
-        })
-        .setOrigin(0.5);
+    this.stickOrigin = this.isPortrait
+      ? { x: 112, y: height - 116 }
+      : { x: 108, y: height - 102 };
+    this.stickMaxRadius = this.isPortrait ? 54 : 48;
 
-      r.on('pointerdown', () => {
-        this.dpadVector = { x: vx, y: vy };
-        r.setFillStyle(0x1e78be, 0.95);
-      });
-      const release = () => {
-        if (this.dpadVector.x === vx && this.dpadVector.y === vy) {
-          this.dpadVector = { x: 0, y: 0 };
-        }
-        r.setFillStyle(0x132740, 0.85);
-      };
-      r.on('pointerup', release);
-      r.on('pointerout', release);
-      this.touchContainer.add([r, txt]);
-    };
+    const outerRadius = this.isPortrait ? 74 : 64;
+    const baseRing = this.add
+      .circle(this.stickOrigin.x, this.stickOrigin.y, outerRadius, 0x0b1623, 0.72)
+      .setStrokeStyle(3, 0x7ae7ff, 0.9);
+    const innerGuide = this.add
+      .circle(this.stickOrigin.x, this.stickOrigin.y, outerRadius * 0.52, 0x16324f, 0.45)
+      .setStrokeStyle(1, 0x1e78be, 0.7);
 
-    const baseX = 96;
-    const baseY = height - 88;
-    makeDirBtn(baseX, baseY - 46, '▲', 0, -1);
-    makeDirBtn(baseX, baseY + 46, '▼', 0, 1);
-    makeDirBtn(baseX - 52, baseY, '◀', -1, 0);
-    makeDirBtn(baseX + 52, baseY, '▶', 1, 0);
+    // Subtle 8-way compass tick markers
+    const guideGfx = this.add.graphics();
+    guideGfx.lineStyle(2, 0x7ae7ff, 0.35);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      guideGfx.beginPath();
+      guideGfx.moveTo(
+        this.stickOrigin.x + Math.cos(a) * (outerRadius - 12),
+        this.stickOrigin.y + Math.sin(a) * (outerRadius - 12)
+      );
+      guideGfx.lineTo(
+        this.stickOrigin.x + Math.cos(a) * (outerRadius - 3),
+        this.stickOrigin.y + Math.sin(a) * (outerRadius - 3)
+      );
+      guideGfx.strokePath();
+    }
 
-    const busyRect = this.add
-      .rectangle(width - 96, height - 86, 120, 64, 0x184d8c, 0.88)
-      .setStrokeStyle(3, 0x54b948)
-      .setInteractive({ useHandCursor: true });
+    this.stickKnob = this.add
+      .circle(this.stickOrigin.x, this.stickOrigin.y, this.isPortrait ? 30 : 26, 0x1e78be, 0.95)
+      .setStrokeStyle(3, 0xf6f8fc);
+
+    // Large circular Fake-Busy Hold Button on bottom-right
+    this.busyBtnPos = this.isPortrait
+      ? { x: width - 106, y: height - 116 }
+      : { x: width - 104, y: height - 98 };
+    this.busyBtnRadius = this.isPortrait ? 56 : 48;
+
+    this.busyCircle = this.add
+      .circle(this.busyBtnPos.x, this.busyBtnPos.y, this.busyBtnRadius, 0x184d8c, 0.88)
+      .setStrokeStyle(3, 0x54b948);
     const busyLbl = this.add
-      .text(width - 96, height - 86, 'FAKE\nBUSY', {
+      .text(this.busyBtnPos.x, this.busyBtnPos.y, 'FAKE\nBUSY', {
         fontFamily: '"Courier New", monospace',
-        fontSize: '15px',
+        fontSize: this.isPortrait ? '16px' : '14px',
         color: '#f6f8fc',
         fontStyle: 'bold',
         align: 'center',
       })
       .setOrigin(0.5);
 
-    busyRect.on('pointerdown', () => {
-      this.touchBusyHeld = true;
-      busyRect.setFillStyle(0x54b948, 0.95);
-    });
-    const releaseBusy = () => {
-      this.touchBusyHeld = false;
-      busyRect.setFillStyle(0x184d8c, 0.88);
-    };
-    busyRect.on('pointerup', releaseBusy);
-    busyRect.on('pointerout', releaseBusy);
+    this.touchContainer.add([baseRing, innerGuide, guideGfx, this.stickKnob, this.busyCircle, busyLbl]);
 
-    this.touchContainer.add([busyRect, busyLbl]);
+    // Multi-touch pointer tracking by pointer.id
+    const updateStickFromPointer = (pointer: Phaser.Input.Pointer) => {
+      const dx = pointer.x - this.stickOrigin.x;
+      const dy = pointer.y - this.stickOrigin.y;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, this.stickMaxRadius);
+      const nx = dist > 0 ? dx / dist : 0;
+      const ny = dist > 0 ? dy / dist : 0;
+
+      this.stickKnob.setPosition(
+        this.stickOrigin.x + nx * clamped,
+        this.stickOrigin.y + ny * clamped
+      );
+
+      if (dist < 8) {
+        this.stickVector = { x: 0, y: 0 };
+      } else {
+        this.stickVector = { x: nx, y: ny };
+      }
+    };
+
+    const resetStick = () => {
+      this.activeStickPointerId = null;
+      this.stickKnob.setPosition(this.stickOrigin.x, this.stickOrigin.y);
+      this.stickVector = { x: 0, y: 0 };
+    };
+
+    const resetBusy = () => {
+      this.activeBusyPointerId = null;
+      this.touchBusyHeld = false;
+      this.busyCircle.setFillStyle(0x184d8c, 0.88);
+    };
+
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (!this.dpadEnabled || this.resultVisible || this.dialogueContainer.visible) return;
+      if (pointer.y <= this.topBarHeight + 4) return;
+
+      const distStick = Math.hypot(pointer.x - this.stickOrigin.x, pointer.y - this.stickOrigin.y);
+      if (this.activeStickPointerId === null && distStick <= 105) {
+        this.activeStickPointerId = pointer.id;
+        updateStickFromPointer(pointer);
+        return;
+      }
+
+      const distBusy = Math.hypot(pointer.x - this.busyBtnPos.x, pointer.y - this.busyBtnPos.y);
+      if (this.activeBusyPointerId === null && distBusy <= 82) {
+        this.activeBusyPointerId = pointer.id;
+        this.touchBusyHeld = true;
+        this.busyCircle.setFillStyle(0x54b948, 0.95);
+      }
+    });
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.id === this.activeStickPointerId) {
+        updateStickFromPointer(pointer);
+      }
+    });
+
+    const onPointerRelease = (pointer: Phaser.Input.Pointer) => {
+      if (pointer.id === this.activeStickPointerId) resetStick();
+      if (pointer.id === this.activeBusyPointerId) resetBusy();
+    };
+    this.input.on('pointerup', onPointerRelease);
+    this.input.on('pointerupoutside', onPointerRelease);
   }
 
   private buildMachineWidget(): void {
     const { width, height } = this.scale;
-    this.machineContainer = this.add.container(width / 2, height - 34).setVisible(false).setDepth(60);
+    const wy = this.isPortrait ? height - 216 : height - 34;
+    const boxW = this.isPortrait ? 276 : 260;
+    this.machineBarW = boxW - 50;
+    this.machineContainer = this.add.container(width / 2, wy).setVisible(false).setDepth(60);
 
     this.machineBg = this.add
-      .rectangle(0, 0, 260, 44, 0x132740, 0.94)
+      .rectangle(0, 0, boxW, 46, 0x132740, 0.94)
       .setStrokeStyle(2, 0xf5b82e)
       .setInteractive({ useHandCursor: true });
 
     this.machineLabel = this.add
-      .text(0, -6, '', {
+      .text(0, -7, '', {
         fontFamily: '"Courier New", monospace',
         fontSize: '13px',
         color: '#f5b82e',
@@ -442,8 +640,12 @@ export class HudScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const battTrack = this.add.rectangle(-105, 11, 210, 8, 0x1b2230).setOrigin(0, 0.5);
-    this.machineBatteryFill = this.add.rectangle(-105, 11, 210, 8, 0x7ae7ff).setOrigin(0, 0.5);
+    const battTrack = this.add
+      .rectangle(-this.machineBarW / 2, 11, this.machineBarW, 8, 0x1b2230)
+      .setOrigin(0, 0.5);
+    this.machineBatteryFill = this.add
+      .rectangle(-this.machineBarW / 2, 11, this.machineBarW, 8, 0x7ae7ff)
+      .setOrigin(0, 0.5);
 
     this.machineBg.on('pointerdown', () => {
       this.scene.get('TerminalScene').events.emit('machine:toggle');
@@ -462,6 +664,12 @@ export class HudScene extends Phaser.Scene {
   private openDialogue(prompt: TouristPrompt): void {
     const t = i18n.t();
     this.dialogueButtonsActive = true;
+    this.activeStickPointerId = null;
+    this.stickVector = { x: 0, y: 0 };
+    this.stickKnob.setPosition(this.stickOrigin.x, this.stickOrigin.y);
+    this.activeBusyPointerId = null;
+    this.touchBusyHeld = false;
+    this.busyCircle.setFillStyle(0x184d8c, 0.88);
     this.dialogueTitle.setText(`${t.touristLabel} · ${t.dialoguePromptHint}`);
     this.dialogueQuestionText.setText(`"${prompt.englishLine}"`);
     this.dialogueFeedbackText.setText('');
@@ -472,7 +680,7 @@ export class HudScene extends Phaser.Scene {
   private updateDialogueTimer(remainingSec: number, maxSec: number): void {
     const ratio = Phaser.Math.Clamp(remainingSec / maxSec, 0, 1);
     this.dialogueTimerText.setText(`${Math.max(0, remainingSec).toFixed(1)}s`);
-    this.dialogueTimerBar.width = 620 * ratio;
+    this.dialogueTimerBar.width = this.dialogueTimerMaxW * ratio;
     this.dialogueTimerBar.setFillStyle(ratio < 0.3 ? 0xe64545 : 0xf5b82e);
   }
 
@@ -517,7 +725,7 @@ export class HudScene extends Phaser.Scene {
 
     const pct = Math.round(Phaser.Math.Clamp(snap.marronPct, 0, 100));
     this.marronText.setText(`${t.hudMarronMeter}: ${pct}%`);
-    this.marronBarFill.width = Math.max(2, (178 * pct) / 100);
+    this.marronBarFill.width = Math.max(2, (this.marronBarWidth * pct) / 100);
     const barCol = pct >= 75 ? 0xe64545 : pct >= 45 ? 0xf5b82e : 0x54b948;
     this.marronBarFill.setFillStyle(barCol);
 
@@ -532,7 +740,7 @@ export class HudScene extends Phaser.Scene {
     if (snap.hasMachine) {
       this.machineContainer.setVisible(true);
       const batt = Phaser.Math.Clamp(snap.machineBatteryPct ?? 0, 0, 100);
-      this.machineBatteryFill.width = Math.max(2, (210 * batt) / 100);
+      this.machineBatteryFill.width = Math.max(2, (this.machineBarW * batt) / 100);
       this.machineBatteryFill.setFillStyle(batt < 25 ? 0xe64545 : 0x7ae7ff);
       if (snap.isRidingMachine) {
         this.machineBg.setFillStyle(0x1b456e, 0.95).setStrokeStyle(2, 0x7ae7ff);
@@ -564,13 +772,15 @@ export class HudScene extends Phaser.Scene {
 
   private showEndModal(payload: EndResultPayload): void {
     const t = i18n.t();
+    this.resultVisible = true;
     this.resultContainer.removeAll(true);
     this.resultContainer.setVisible(true).setDepth(200);
 
     const accent = payload.won ? 0x54b948 : 0xe64545;
     const nextLevelId = payload.won ? getNextLevelId(payload.levelId) : null;
-    const modalWidth = nextLevelId ? 650 : 560;
-    const bg = this.add.rectangle(0, 0, modalWidth, 310, 0x0b1623, 0.96).setStrokeStyle(4, accent);
+    const modalWidth = this.isPortrait ? 548 : nextLevelId ? 650 : 560;
+    const modalHeight = this.isPortrait ? 390 : 310;
+    const bg = this.add.rectangle(0, 0, modalWidth, modalHeight, 0x0b1623, 0.97).setStrokeStyle(4, accent);
 
     const headline = payload.won
       ? t.winTitle
@@ -584,28 +794,30 @@ export class HudScene extends Phaser.Scene {
         : t.loseSubtitle;
 
     const title = this.add
-      .text(0, -108, headline, {
+      .text(0, -modalHeight / 2 + 44, headline, {
         fontFamily: '"Courier New", monospace',
-        fontSize: '24px',
+        fontSize: this.isPortrait ? '22px' : '24px',
         color: payload.won ? '#7ad46e' : '#ff7676',
         fontStyle: 'bold',
+        align: 'center',
+        wordWrap: { width: modalWidth - 40 },
       })
       .setOrigin(0.5);
 
     const sub = this.add
-      .text(0, -68, subtitle, {
+      .text(0, -modalHeight / 2 + 92, subtitle, {
         fontFamily: '"Courier New", monospace',
         fontSize: '14px',
         color: '#e8edf2',
         align: 'center',
-        wordWrap: { width: modalWidth - 50 },
+        wordWrap: { width: modalWidth - 48 },
       })
       .setOrigin(0.5);
 
     const stats = this.add
       .text(
         0,
-        4,
+        this.isPortrait ? -18 : 4,
         `${t.statMarron}: ${Math.round(payload.marronPct)}%\n${t.statGromenaguers}: ${payload.gromenaguerWins}\n${t.statTimeLeft}: ${Math.max(0, Math.ceil(payload.timeRemainingSec))}s`,
         {
           fontFamily: '"Courier New", monospace',
@@ -617,13 +829,22 @@ export class HudScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    const makeModalBtn = (bx: number, bw: number, fill: number, label: string, textColor: string, onClick: () => void) => {
+    const makeModalBtn = (
+      bx: number,
+      by: number,
+      bw: number,
+      bh: number,
+      fill: number,
+      label: string,
+      textColor: string,
+      onClick: () => void
+    ) => {
       const rect = this.add
-        .rectangle(bx, 98, bw, 46, fill)
+        .rectangle(bx, by, bw, bh, fill)
         .setStrokeStyle(2, 0xf6f8fc)
         .setInteractive({ useHandCursor: true });
       const txt = this.add
-        .text(bx, 98, label, {
+        .text(bx, by, label, {
           fontFamily: '"Courier New", monospace',
           fontSize: '14px',
           color: textColor,
@@ -635,19 +856,54 @@ export class HudScene extends Phaser.Scene {
     };
 
     const buttons: Phaser.GameObjects.GameObject[] = [];
-    if (nextLevelId) {
+    if (this.isPortrait) {
+      if (nextLevelId) {
+        buttons.push(
+          ...makeModalBtn(0, 74, 420, 48, 0x54b948, t.btnNextShift, '#0b1623', () => {
+            synth8Bit.playPaChime();
+            this.scene.stop('TerminalScene');
+            this.scene.start('TerminalScene', { levelId: nextLevelId });
+          }),
+          ...makeModalBtn(-112, 136, 200, 48, 0x1e78be, t.btnRetry, '#f6f8fc', () => {
+            synth8Bit.playPaChime();
+            this.scene.stop('TerminalScene');
+            this.scene.start('TerminalScene', { levelId: payload.levelId });
+          }),
+          ...makeModalBtn(112, 136, 200, 48, 0x2e3a4d, t.btnBackTitle, '#f6f8fc', () => {
+            synth8Bit.playUiClick();
+            this.scene.stop('HudScene');
+            this.scene.stop('TerminalScene');
+            this.scene.start('TitleScene', { selectedLevelId: nextLevelId });
+          })
+        );
+      } else {
+        buttons.push(
+          ...makeModalBtn(-112, 114, 200, 52, 0x54b948, t.btnRetry, '#0b1623', () => {
+            synth8Bit.playPaChime();
+            this.scene.stop('TerminalScene');
+            this.scene.start('TerminalScene', { levelId: payload.levelId });
+          }),
+          ...makeModalBtn(112, 114, 200, 52, 0x1e78be, t.btnBackTitle, '#f6f8fc', () => {
+            synth8Bit.playUiClick();
+            this.scene.stop('HudScene');
+            this.scene.stop('TerminalScene');
+            this.scene.start('TitleScene', { selectedLevelId: payload.levelId });
+          })
+        );
+      }
+    } else if (nextLevelId) {
       buttons.push(
-        ...makeModalBtn(-205, 185, 0x54b948, t.btnNextShift, '#0b1623', () => {
+        ...makeModalBtn(-205, 98, 185, 46, 0x54b948, t.btnNextShift, '#0b1623', () => {
           synth8Bit.playPaChime();
           this.scene.stop('TerminalScene');
           this.scene.start('TerminalScene', { levelId: nextLevelId });
         }),
-        ...makeModalBtn(0, 185, 0x1e78be, t.btnRetry, '#f6f8fc', () => {
+        ...makeModalBtn(0, 98, 185, 46, 0x1e78be, t.btnRetry, '#f6f8fc', () => {
           synth8Bit.playPaChime();
           this.scene.stop('TerminalScene');
           this.scene.start('TerminalScene', { levelId: payload.levelId });
         }),
-        ...makeModalBtn(205, 185, 0x2e3a4d, t.btnBackTitle, '#f6f8fc', () => {
+        ...makeModalBtn(205, 98, 185, 46, 0x2e3a4d, t.btnBackTitle, '#f6f8fc', () => {
           synth8Bit.playUiClick();
           this.scene.stop('HudScene');
           this.scene.stop('TerminalScene');
@@ -656,12 +912,12 @@ export class HudScene extends Phaser.Scene {
       );
     } else {
       buttons.push(
-        ...makeModalBtn(-120, 200, 0x54b948, t.btnRetry, '#0b1623', () => {
+        ...makeModalBtn(-120, 98, 200, 46, 0x54b948, t.btnRetry, '#0b1623', () => {
           synth8Bit.playPaChime();
           this.scene.stop('TerminalScene');
           this.scene.start('TerminalScene', { levelId: payload.levelId });
         }),
-        ...makeModalBtn(120, 200, 0x1e78be, t.btnBackTitle, '#f6f8fc', () => {
+        ...makeModalBtn(120, 98, 200, 46, 0x1e78be, t.btnBackTitle, '#f6f8fc', () => {
           synth8Bit.playUiClick();
           this.scene.stop('HudScene');
           this.scene.stop('TerminalScene');

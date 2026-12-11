@@ -2,13 +2,18 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>AenaJob — 2D Isometric Airport Stealth</title>
     <meta
       name="description"
       content="Survive Óscar's 60-second airport shift without doing actual work. Dodge supervisors, pretend to be busy, drive the floor scrubber, and hit GROMENAGUER!"
     />
     <meta name="theme-color" content="#005596" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" type="image/png" href="./assets/favicon.png" />
     <link rel="apple-touch-icon" href="./assets/favicon.png" />
     <link rel="canonical" href="https://robfeb.github.io/AenaJob/" />
@@ -54,28 +59,34 @@
         padding: 0;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
       html,
       body {
         width: 100%;
-        height: 100%;
+        height: 100dvh;
         background-color: #0b1623;
         overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
         font-family: 'Courier New', Courier, monospace;
       }
       #game-container {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 100vw;
+        height: 100dvh;
+        position: relative;
+        overflow: hidden;
+        touch-action: none;
       }
       canvas {
+        display: block;
+        touch-action: none;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-rTz7PiQ7.js"></script>
+    <script type="module" crossorigin src="./assets/index-C3ErHrAO.js"></script>
   </head>
   <body>
     <div id="game-container"></div>
